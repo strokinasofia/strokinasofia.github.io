@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="333" height="445" viewBox="0 0 333 445" role="img" aria-labelledby="title desc">
+  <title id="title">Logo TN de Toni Novielli</title>
+  <desc id="desc">Monograma TN vectorial con fondo transparente.</desc>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M 0 0 L 333 0 L 333 89 L 202 89 L 202 211 L 117 89 L 0 89 Z M 13 134 L 101 134 L 236 320 L 236 134 L 319 134 L 319 368 L 224 445 L 96 269 L 96 445 L 13 368 Z"/>
+</svg>
