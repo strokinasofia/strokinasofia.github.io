@@ -106,6 +106,7 @@
         sum += items[start].w / items[start].h;
         const total = cost[start] + (Math.log(width / sum / goal)) ** 2;
         if (total < cost[end]) { cost[end] = total; from[end] = start; }
+        if (items[start].salto === 'siempre' || (items[start].salto && !small.matches)) break; // "salto": true empieza fila nueva en ordenador; "siempre", también en móvil
       }
     }
     const out = [];
@@ -155,7 +156,7 @@
         el('div', { className: 'info' },
           col('Piezas', list([photos && count(photos, 'foto', 'fotos'), films && count(films, 'vídeo', 'vídeos')].filter(Boolean))),
           col('Cómo', el('p', { textContent: 'Grabado con móvil desde dentro del evento y entregado el mismo día.' })),
-          names.length ? col('En cabina y en escena', el('p', { textContent: `${names.join(', ')}.` })) : '')),
+          names.length ? col('En cabina y en escena', el('p', { textContent: `${names.map(x => x.replaceAll(' ', '\u00a0')).join(', ')}.` })) : '')),
       el('div', { className: 'photos' }),
       el('div', { className: 'next' },
         el('a', { href: `#${before.id}`, className: 'pill', textContent: `← ${before.nombre}` }),
@@ -198,24 +199,97 @@
     at = (at + by + set.length) % set.length;
     const m = set[at];
     show.replaceChildren(m.video
-      ? el('video', { src: `assets/video/${m.video}.mp4`, poster: `assets/video/${m.video}.jpg`, muted: true, loop: true, playsInline: true, autoplay: !still, controls: still })
+      ? el('video', { src: `assets/video/${m.video}.mp4`, poster: `assets/video/${m.video}.jpg`, muted: true, loop: true, playsInline: true, autoplay: !still })
       : el('img', { src: `assets/fotos/${m.foto}.webp`, alt: m.alt }));
     $('count').textContent = `${m.pie || current?.nombre || ''} · ${at + 1} de ${set.length}`;
+    control(m.video && show.firstChild);
   };
+
+  /* Pausa y barra de avance de los vídeos */
+  const ctl = $('ctl'), play = $('play'), seek = $('seek');
+  let film = null, held = false, resume = false;
+  const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const paint = () => {
+    const total = film.duration || 0, now = held ? seek.value / 1000 * total : film.currentTime;
+    if (!held) seek.value = total ? now / total * 1000 : 0;
+    seek.style.setProperty('--p', `${seek.value / 10}%`);
+    seek.setAttribute('aria-valuetext', `${mmss(now)} de ${mmss(total)}`);
+    $('time').textContent = `${mmss(now)} / ${mmss(total)}`;
+  };
+  const state = () => {
+    ctl.classList.toggle('stop', film.paused && !held);
+    play.setAttribute('aria-label', film.paused ? 'Reproducir' : 'Pausar');
+  };
+  const toggle = () => { if (film.paused) film.play().catch(() => {}); else film.pause(); };
+  /* Algunos servidores no permiten saltar dentro del archivo: entonces se carga entero una vez */
+  const jump = (v, to) => {
+    const s = v.seekable;
+    v.goal = to;
+    if (v.whole || (s.length && s.end(s.length - 1) >= to)) { v.currentTime = to; return; }
+    if (v.fetching) return;
+    v.fetching = true;
+    const src = v.src;
+    fetch(src).then(r => r.blob()).then(b => {
+      if (film !== v) return;
+      const url = URL.createObjectURL(b), go = !v.paused || resume;
+      v.addEventListener('loadedmetadata', () => { v.whole = true; v.currentTime = v.goal; if (go && !held) v.play().catch(() => {}); }, { once: true });
+      v.addEventListener('error', () => { v.src = src; }, { once: true });
+      v.blobUrl = url;
+      v.autoplay = false;
+      v.src = url;
+    }).catch(() => { v.fetching = false; });
+  };
+  const follow = v => {
+    if (film !== v) return;
+    if (!v.paused && !held) paint();
+    requestAnimationFrame(() => follow(v));
+  };
+  function control(video) {
+    if (film?.blobUrl) URL.revokeObjectURL(film.blobUrl);
+    film = video || null;
+    held = false;
+    ctl.hidden = !film;
+    viewer.classList.toggle('film', !!film);
+    if (!film) return;
+    ['play', 'pause'].forEach(n => film.addEventListener(n, () => film === video && state()));
+    ['loadedmetadata', 'seeked'].forEach(n => film.addEventListener(n, () => film === video && paint()));
+    film.addEventListener('click', toggle);
+    ctl.classList.toggle('stop', still);
+    play.setAttribute('aria-label', still ? 'Reproducir' : 'Pausar');
+    paint();
+    follow(film);
+  }
+  play.addEventListener('click', toggle);
+  seek.addEventListener('input', () => {
+    if (!film) return;
+    if (!held) { held = true; resume = !film.paused; film.pause(); }
+    if (film.duration) jump(film, Math.min(seek.value / 1000 * film.duration, film.duration - .05));
+    paint();
+  });
+  seek.addEventListener('change', () => {
+    if (!film) return;
+    held = false;
+    if (resume) film.play().catch(() => {});
+    resume = false;
+    state();
+  });
   const view = (items, i) => { set = items; at = i; step(0); viewer.showModal(); };
   const clips = [...document.querySelectorAll('[data-clip]')];
-  clips.forEach((b, i) => b.addEventListener('click', () => view(clips.map(c => ({ video: c.dataset.clip, pie: c.querySelector('h2').textContent })), i)));
+  clips.forEach((b, i) => b.addEventListener('click', () => view(clips.map(c => ({ video: c.dataset.clip, pie: `${c.querySelector('h2').textContent}, ${c.querySelector('p').textContent}` })), i)));
   $('back').addEventListener('click', () => step(-1));
   $('fwd').addEventListener('click', () => step(1));
   $('close').addEventListener('click', () => viewer.close());
-  viewer.addEventListener('close', () => show.replaceChildren());
+  viewer.addEventListener('close', () => { show.replaceChildren(); control(null); });
   viewer.addEventListener('keydown', e => {
+    if (e.target === seek) return;
+    if (e.key === ' ' && film && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
     if (e.key === 'ArrowLeft') step(-1);
     if (e.key === 'ArrowRight') step(1);
   });
   let x0 = null;
-  viewer.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  viewer.addEventListener('touchstart', e => { x0 = ctl.contains(e.target) ? null : e.touches[0].clientX; }, { passive: true });
   viewer.addEventListener('touchend', e => {
+    if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0;
     if (Math.abs(dx) > 48) step(dx < 0 ? 1 : -1);
   }, { passive: true });

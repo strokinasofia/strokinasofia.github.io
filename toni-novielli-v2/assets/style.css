@@ -152,11 +152,11 @@ form small{align-self:end;max-width:20em}
 #project .title h1:focus{outline:0}
 .cover{display:block;width:100%;height:auto;aspect-ratio:2.2;max-height:calc(100svh - 215px);object-fit:cover}
 .about{padding:26px 0 48px}
-.info{display:grid;grid-template-columns:184px 1fr 1fr;gap:24px 0;padding-block:28px;border-top:1px solid var(--line)}
+.info{display:grid;grid-template-columns:184px 1fr 1fr;gap:24px 40px;padding-block:28px;border-top:1px solid var(--line)}
 .info dt,.info h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px}
 .info big{grid-column:2/-1;font-size:30px;font-weight:300;line-height:1.1;letter-spacing:-.04em}
 .info li{font-size:13px;line-height:22px;text-transform:uppercase;font-weight:300;letter-spacing:0}
-.info p{font-size:14px;line-height:1.6;font-weight:300;letter-spacing:-.005em;max-width:32em}
+.info p{font-size:14px;line-height:1.6;font-weight:300;letter-spacing:-.005em;max-width:21em;text-wrap:balance}
 .info li small{font:inherit}
 .photos{display:grid;gap:9px}
 .photos .row{display:flex;gap:9px}
@@ -179,6 +179,8 @@ form small{align-self:end;max-width:20em}
 footer{position:relative;z-index:3;display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:22px;min-height:46px;padding:0 var(--edge) 12px;font-size:13.7px;font-weight:300;letter-spacing:-.025em;pointer-events:none}
 footer>*{pointer-events:auto}
 footer b{font-weight:500}
+.por a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.pie .por::before{content:'·';margin:0 .45em 0 .2em}
 .clock{justify-self:end;font-size:12.4px;font-weight:600;letter-spacing:.01em}
 .clock span{margin-left:16px}
 .links{display:flex;gap:13px}
@@ -199,14 +201,28 @@ dialog::backdrop{background:#1e1d1c}
 .show>*{max-width:100%;max-height:100%;object-fit:contain;border-radius:16px;margin:auto}
 .go{position:absolute;top:56px;bottom:80px;width:32%}
 .a{left:0;cursor:w-resize}.b{right:0;cursor:e-resize}
+.film .show{height:calc(100dvh - 124px)}
+.film .show video{cursor:pointer}
+.ctl{position:absolute;z-index:2;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,560px);height:68px;padding-inline:var(--edge);display:flex;align-items:center;gap:14px}
+.ctl[hidden]{display:none}
+.ctl button{flex:none;width:44px;height:44px;margin-left:-12px;display:grid;place-items:center}
+.ctl svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.ctl .pl,.ctl.stop .pa{display:none}
+.ctl.stop .pl{display:block}
+.ctl .mono{flex:none;min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+.ctl input{color:inherit;flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:none}
+.ctl input::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,currentColor var(--p,0%),#e8e8e84d var(--p,0%))}
+.ctl input::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(90deg,currentColor var(--p,0%),#e8e8e84d var(--p,0%))}
+.ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:currentColor}
+.ctl input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:currentColor}
 
 @media(max-width:1080px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .services{grid-template-columns:1fr;border-width:1px 1px 0}
   .services article{min-height:0;border-width:0 0 1px;border-bottom:1px solid var(--line)}
   .services ul{margin-top:18px}
-  footer{grid-template-columns:1fr auto auto}
-  footer p:nth-child(2){display:none}
+  footer{grid-template-columns:1fr auto auto auto}
+  .pie span:first-child,.pie .por::before{display:none}
   #contacto{gap:44px}
 }
 @media(max-width:760px){
@@ -261,7 +277,8 @@ dialog::backdrop{background:#1e1d1c}
   .cta{flex-direction:column;align-items:flex-start;padding-block:40px 44px}
   footer{grid-template-columns:1fr auto;gap:4px 16px;padding:0 16px 18px}
   footer .who{grid-column:1/-1}
-  footer p:nth-child(2){display:block;max-width:15em;line-height:1.2}
+  .pie{line-height:1.3}
+  .pie span,.pie span:first-child{display:block}
   .clock{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
