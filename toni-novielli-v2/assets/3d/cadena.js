@@ -10,7 +10,7 @@ const go = hash => () => { location.hash = hash; };
 
 /* Qué cuelga, en orden, y qué hace al pulsarlo */
 const COLGANTES = [
-  { id: 'gorra', make: gorra, name: 'Gorra', does: 'Hablemos', act: go('contacto'), size: 1.08, len: .8, half: .95, links: 2, yaw: .5 },
+  { id: 'gorra', make: gorra, name: 'Gorra', does: 'Hablemos', act: go('contacto'), size: 1.08, len: .8, half: .95, links: 2, yaw: -.42 },
   { id: 'movil', make: null, name: 'Móvil', does: 'Ver los vídeos', act: go('video'), size: 1.12, len: 1.5, half: .66, links: 5, yaw: .38 },
   { id: 'cabeza', make: cabeza, name: 'Toni', does: 'Sobre mí', act: go('sobre-mi'), size: 1.32, len: 1.5, half: 1, links: 2, yaw: -.42 },
   { id: 'logo', make: logo, name: '@toninovielli', does: 'Abrir Instagram', act: () => document.getElementById('ig').click(), size: .84, len: 1.6, half: .98, links: 4, yaw: .32 },
