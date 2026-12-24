@@ -217,9 +217,23 @@ export function gorraPieza() {
 /* La gorra: la misma que lleva el muñeco */
 let doll;
 const muneco = () => doll ||= new GLTFLoader().loadAsync('assets/3d/toni.glb');
+/* piel y gorra en una sola malla: el color va en los vértices y el corte entre piel y tela se calcula por píxel, así queda nítido */
+const barniz = () => {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .41, clearcoat: 1, clearcoatRoughness: .09 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 _piel, _negro; varying vec4 vPiel, vTela;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPiel = vec4(_piel.rgb * _piel.rgb, _piel.a); vTela = vec4(_negro.rgb * _negro.rgb * .09, _negro.a * 2. - 1.);');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vPiel, vTela;')
+      .replace('#include <color_fragment>', 'float tela = clamp(vTela.a / max(fwidth(vTela.a), 1e-5) + .5, 0., 1.); diffuseColor.rgb = mix(vPiel.rgb, vTela.rgb, tela);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= mix(vPiel.a * vPiel.a, 1., tela);');
+  };
+  return m;
+};
 const pieza = async (source, height, coat = .08) => {
   const { scene } = await source, body = new THREE.Group();
-  scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (!m.map) { o.castShadow = m.name === 'montura'; return; } if (m.map) m.map.anisotropy = 8; o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, metalness: m.metalnessMap ? 1 : 0, roughness: m.roughnessMap ? 1 : .32, clearcoat: 1, clearcoatMap: m.metalnessMap, clearcoatRoughness: coat, side: m.side, normalScale: new THREE.Vector2(.55, .55) }); } });
+  scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m.name === 'piel') { o.material = barniz(); return; } if (!m.map) { o.castShadow = m.name !== 'pelo' && m.name !== 'cristal' && m.name !== 'costura'; o.receiveShadow = m.name !== 'pelo' && m.name !== 'estrella'; if (m.name === 'estrella') o.castShadow = false; return; } if (m.map) m.map.anisotropy = 8; o.material = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, metalness: m.metalnessMap ? 1 : 0, roughness: m.roughnessMap ? 1 : .32, clearcoat: 1, clearcoatMap: m.metalnessMap, clearcoatRoughness: coat, side: m.side, normalScale: new THREE.Vector2(.55, .55) }); } });
   const box = new THREE.Box3().setFromObject(scene), size = box.getSize(new THREE.Vector3());
   scene.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-1);
   body.add(scene); body.scale.setScalar(height / size.y);
