@@ -139,8 +139,7 @@ const PROYECTOS = [
       {"foto": "elcelvic-19", "w": 1440, "h": 2160, "alt": "DJ en cabina a contraluz azul en El Cel Vic", "salto": true},
       {"foto": "elcelvic-15", "w": 1440, "h": 2560, "alt": "Neón de Saturno entre haces azules en El Cel Vic"},
       {"foto": "elcelvic-20", "w": 1440, "h": 2560, "alt": "Cuatro amigas bajo la carpa de El Cel Vic"},
-      {"video": "elcelvic-directo", "w": 720, "h": 1280, "alt": "Lírico", "pie": "Lírico", "salto": true},
-      {"foto": "elcelvic-18", "w": 1440, "h": 2560, "alt": "Retrato de grupo bajo el neón rojo de Charlie's"},
+      {"foto": "elcelvic-18", "w": 1440, "h": 2560, "alt": "Retrato de grupo bajo el neón rojo de Charlie's", "salto": true},
       {"foto": "elcelvic-12", "w": 1440, "h": 2160, "alt": "DJ en cabina en luz violeta en El Cel Vic"},
       {"video": "elcelvic-cabina", "w": 720, "h": 1280, "alt": ""},
     ]

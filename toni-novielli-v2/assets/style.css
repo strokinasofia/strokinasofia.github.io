@@ -282,3 +282,9 @@ dialog::backdrop{background:#1e1d1c}
   .clock{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
+
+/* Vídeo: la última casilla ocupa el hueco que queda en la fila */
+@media(min-width:1081px){
+  #video .grid>li:last-child{grid-column:span 2}
+  #video .grid>li:last-child>a{aspect-ratio:auto}
+}
