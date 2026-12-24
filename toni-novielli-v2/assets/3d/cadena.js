@@ -31,6 +31,20 @@ const oval = (pitch, wire) => {
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 72, wire, 14, true);
 };
 
+/* Lo que ocupa un colgante al girar sobre sí mismo: fondo (far) y radio visto de frente (reach) */
+const extent = (group, len) => {
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  let far = 0, reach = 0;
+  group.traverse(o => {
+    const p = o.isMesh && o.geometry.attributes.position;
+    if (!p) return;
+    const mat = inv.clone().multiply(o.matrixWorld);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mat); const side = Math.hypot(v.x, v.z); far = Math.max(far, side); reach = Math.max(reach, Math.hypot(side, v.y + len)); }
+  });
+  return { far, reach };
+};
+
 async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -61,7 +75,7 @@ async function start() {
   phone.make = () => movil(photo);
 
   const groups = await Promise.all(COLGANTES.map(c => c.make()));
-  COLGANTES.forEach((c, i) => { c.group = groups[i]; c.spin = 0; c.turn = (c.back && window.luz.on ? c.back : c.yaw); scene.add(c.group); });
+  COLGANTES.forEach((c, i) => { c.group = groups[i]; Object.assign(c, extent(c.group, c.len)); c.spin = 0; c.turn = (c.back && window.luz.on ? c.back : c.yaw); scene.add(c.group); });
   if (!still) clip.addEventListener('playing', () => {
     const live = new THREE.VideoTexture(clip);
     live.colorSpace = THREE.SRGBColorSpace;
@@ -108,6 +122,11 @@ async function start() {
         smallCount += links;
         return c;
       });
+      /* Cada colgante tiene su propio carril de profundidad, delante o detrás de la cadena grande:
+         al cruzarse pasan uno por delante de otro y nunca se atraviesan */
+      const thick = [0, 1, 2].map(k => 1.14 * Math.max(...COLGANTES.filter((_, i) => i % 3 === k).map(c => c.far * c.s)));
+      const free = gap / 2 + .05, lane = [-free - 2 * thick[1] - thick[0], -free - thick[1], free + thick[2]];
+      COLGANTES.forEach((c, i) => { c.z = lane[i % 3]; c.k = 1 - c.z / camera.position.z; });
       bigCount += n;
       return { nodes, gap, hung };
     });
@@ -153,11 +172,17 @@ async function start() {
           a.x += top.x - ox; b.x += top.x - ox; a.y += top.y - oy; b.y += top.y - oy;
           for (let i = 1; i < r.length - 1; i++) pull(r[i], r[i + 1], i === r.length - 2 ? c.len * c.s : c.pitch);
         }
-        /* que los colgantes choquen en vez de atravesarse */
+        /* los vecinos se empujan; si se cruzan, el peso los devuelve a su sitio */
         if (!tall) for (let i = 0; i < hung.length - 1; i++) {
           const a = hung[i], b = hung[i + 1], p = a.rope.at(-1), q = b.rope.at(-1);
           const near = (a.half * a.s + b.half * b.s) * .9, dx = q.x - p.x, dy = (q.y - p.y) * .6, l = Math.hypot(dx, dy) || 1e-4;
-          if (l < near) { const f = (near - l) / l * .25; p.x -= dx * f; q.x += dx * f; }
+          if (dx > 0 && l < near) { const f = (near - l) / l * .25; p.x -= dx * f; q.x += dx * f; }
+        }
+        /* los que comparten carril (cada tres) no llegan a tocarse */
+        for (let i = 0; i < hung.length - 3; i++) {
+          const a = hung[i], b = hung[i + 3], p = a.rope.at(-1), q = b.rope.at(-1);
+          const near = a.reach * a.s + b.reach * b.s, dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1e-4;
+          if (l < near) { const f = (near - l) / l * .5; p.x -= dx * f; p.y -= dy * f; q.x += dx * f; q.y += dy * f; }
         }
         for (const p of nodes) if (!p.w) { p.x = p.px; p.y = p.py; }
       }
@@ -170,12 +195,13 @@ async function start() {
     }
   };
 
-  const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), roll = new THREE.Quaternion(), size = new THREE.Vector3();
   const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
-  const place = (inst, i, a, b, turn) => {
-    pos.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
+  /* k compensa la perspectiva: en su carril, cada pieza se ve del mismo tamaño y en el mismo sitio */
+  const place = (inst, i, a, b, turn, z = 0, k = 1) => {
+    pos.set((a.x + b.x) / 2 * k, (a.y + b.y) / 2 * k, z);
     q.setFromAxisAngle(Z, Math.atan2(b.y - a.y, b.x - a.x)).multiply(roll.setFromAxisAngle(X, turn));
-    inst.setMatrixAt(i, m.compose(pos, q, one));
+    inst.setMatrixAt(i, m.compose(pos, q, size.setScalar(k)));
   };
   const draw = () => {
     let i = 0, j = 0;
@@ -183,18 +209,18 @@ async function start() {
       for (let k = 0; k < nodes.length - 1; k++) place(big, i++, nodes[k], nodes[k + 1], k % 2 ? 1.36 : .14);
       for (const c of hung) {
         const r = c.rope, end = r[r.length - 2], t = r[r.length - 1];
-        for (let k = 0; k < r.length - 2; k++) place(small, j++, r[k], r[k + 1], k % 2 ? .2 : 1.4);
-        c.group.position.set(end.x, end.y, tall ? [-.7, .2, .9, -.2, .2, -.5][COLGANTES.indexOf(c)] : 0);
+        for (let k = 0; k < r.length - 2; k++) place(small, j++, r[k], r[k + 1], k % 2 ? .2 : 1.4, k ? c.z : 0, k ? c.k : 1);
+        c.group.position.set(end.x * c.k, end.y * c.k, c.z);
         c.group.rotation.set(0, 0, Math.atan2(t.x - end.x, end.y - t.y));
         c.group.rotateY(c.turn);
-        c.group.scale.setScalar(c.s);
+        c.group.scale.setScalar(c.s * c.k);
       }
     }
     big.instanceMatrix.needsUpdate = small.instanceMatrix.needsUpdate = true;
     burst *= .9;
     const f = COLGANTES.find(c => c.id === 'flash');
     f.group.userData.glow(burst);
-    pop.position.set(f.group.position.x, f.group.position.y - 1, 3);
+    pop.position.set(f.group.position.x, f.group.position.y - 1, f.group.position.z + 3);
     pop.intensity = burst * 60;
     if (hot) label(hot);
     renderer.render(scene, camera);
