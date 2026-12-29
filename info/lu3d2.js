@@ -523,9 +523,10 @@ function move(it, t, dt, i, rest) {
 
 if (figs.length) {
   hold();
-  setTimeout(prefetch, 1500);
+  /* 29.12: phones were slow and laggy on the first page: there the nine dolls are fetched and built only when information opens */
+  if (!SMALL) setTimeout(prefetch, 1500);
   // build them quietly while the first page is showing, so information opens ready
-  setTimeout(function () { Promise.all(Object.keys(PRE).map(function (k) { return PRE[k]; })).then(function () { (window.requestIdleCallback || setTimeout)(start); }, function () { }); }, 1800);
+  if (!SMALL) setTimeout(function () { Promise.all(Object.keys(PRE).map(function (k) { return PRE[k]; })).then(function () { (window.requestIdleCallback || setTimeout)(start); }, function () { }); }, 1800);
   const go = function () { if (root.getClientRects().length && root.getBoundingClientRect().height) start(); };
   go();
   if (!started) { const iv = setInterval(function () { go(); if (started) clearInterval(iv); }, 400); }

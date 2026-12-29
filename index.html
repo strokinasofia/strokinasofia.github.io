@@ -721,7 +721,7 @@ o.addEventListener('click',shut);document.addEventListener('keydown',function(e)
 #mband canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 </style>
 <script>(function(){var B=document.getElementById('mband');if(!B)return;B.textContent='';var cv=document.createElement('canvas');B.appendChild(cv);var cx=cv.getContext('2d'),src=document.createElement('canvas'),sx=src.getContext('2d');
-var T='HEALTH WEALTH PROSPERITY ',L=0,SH=300,W=0,H=0,d=1,off=0,last=0,tab=[],du=2,HS=.5,w0=1,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var SLOW=matchMedia('(pointer:coarse)').matches,lastD=0;var T='HEALTH WEALTH PROSPERITY ',L=0,SH=300,W=0,H=0,d=1,off=0,last=0,tab=[],du=2,HS=.5,w0=1,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function build(){d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);
 var F=400,font='900 '+F+'px "Archivo Expanded","Archivo",Arial,sans-serif';sx.font=font;var m=sx.measureText('HEALTWPROSIY'),asc=Math.ceil(m.actualBoundingBoxAscent),desc=Math.ceil(m.actualBoundingBoxDescent),tw=0,xs=[],i;
 for(i=0;i<T.length;i++){xs.push(tw);tw+=T[i]===' '?F*.22:sx.measureText(T[i]).width*.94}
@@ -738,7 +738,7 @@ var s0=((pu/w0+off)%L+L)%L,sw=Math.max(.5,(u-pu)/w0);pu=u;
 var dx=Math.round((x+W/2)*d),dw=Math.ceil(st*d),s1=(s0+L*.47)%L;cx.drawImage(src,s0,0,sw,SH,dx,(cy-top)*d,dw,(top-g)*d);cx.drawImage(src,s1,0,sw,SH,dx,(cy+g)*d,dw,(bot-g)*d)}
 cx.globalCompositeOperation='source-in';cx.fillStyle=getComputedStyle(B).color;cx.fillRect(0,0,cv.width,cv.height);cx.globalCompositeOperation='source-over'}
 function tick(t){requestAnimationFrame(tick);if(!L)return;var dt=last?Math.min(60,t-last):16;last=t;
-var o=/^#(information|contact|work)/.test(location.hash)?'0':'1';if(B.style.opacity!==o)B.style.opacity=o;if(o==='0'||still)return;off+=dt*L*.000012;draw()}
+var o=/^#(information|contact|work)/.test(location.hash)?'0':'1';if(B.style.opacity!==o)B.style.opacity=o;if(o==='0'||still)return;off+=dt*L*.000012;if(SLOW&&t-lastD<32)return;lastD=t;draw()}/* 29.12 phones: redraw the motto 30 times a second, it was heavy */
 function go(){build();if(!last)requestAnimationFrame(tick)}
 (document.fonts&&document.fonts.load?document.fonts.load('900 40px "Archivo Expanded"').then(function(){return document.fonts.ready}):Promise.resolve()).then(go,go);addEventListener('resize',function(){clearTimeout(go.t);go.t=setTimeout(build,200)})})();</script>
 <style>/* 29.12 01:47 Sofia: while the folders load show nothing, then fade them in together */
