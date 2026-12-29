@@ -594,7 +594,7 @@ var t=document.getElementById('toast'),tt;document.querySelectorAll('[data-pdf]'
 function say(m){t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},2600)}
 /* 29.12 Sofia: prices in English too. "Prices" asks which language first */
 function askLang(){var o=document.getElementById('plang');if(!o){o=document.createElement('div');o.id='plang';o.innerHTML='<div><i>Prices</i><button data-l="prices-en">English</button><button data-l="prices-es">Espa\u00f1ol</button></div>';document.body.appendChild(o);o.onclick=function(e){var l=e.target.getAttribute&&e.target.getAttribute('data-l');o.classList.remove('on');if(l)window.__getPDF(l)};addEventListener('keydown',function(e){if(e.key==='Escape')o.classList.remove('on')})}
-requestAnimationFrame(function(){o.classList.add('on')})}
+requestAnimationFrame(function(){o.classList.add('on');try{window.focus();o.querySelector('button').focus({preventScroll:true})}catch(e){}})}
 window.__getPDF=function(w){if(w==='prices'){askLang();return}var EN=w==='prices-en',PR=EN||w==='prices-es',PDF=EN?'sofia-nikol-prices.pdf':PR?'sofia-nikol-tarifas.pdf':'sofia-nikol-portfolio.pdf',NAME=EN?'Sofia Nikol - Services and prices 2026-27.pdf':PR?'Sofia Nikol - Tarifas 2026-27.pdf':'Sofia Nikol - portfolio.pdf',done=0;
 function plain(){if(done)return;done=1;var a=document.createElement('a');a.href=PDF;a.download=NAME;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 var c=window.claude;if(!c||!c.use){plain();return}
