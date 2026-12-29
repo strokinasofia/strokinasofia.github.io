@@ -395,6 +395,9 @@ main{inset:92px 0 150px}
 body:has(#information.on) header{mix-blend-mode:normal;color:#191918;--acc:#191918;--ink:#191918;--bg:#e6e6e7}
 .dark body:has(#information.on) header{color:#e4e4e3;--acc:#e4e4e3;--ink:#e4e4e3;--bg:#1b1b1c}
 body:has(#information.on) #rights{mix-blend-mode:normal;color:#191918}.dark body:has(#information.on) #rights{color:#e4e4e3}}
+/* low, wide windows: the dolls are a little smaller there, so the last lines of a long text are not behind them */
+@media (min-width:761px) and (max-height:740px){.lu{--fh:min(46vh,calc(100vh - 372px))}.lu-v{width:min(120px,9vw,14vh)}}
+@media (min-width:761px) and (max-height:840px){.lu-p[data-n="6"]{padding-right:16vw}}
 .lu-s{position:absolute;pointer-events:none;max-width:none}.lu-c.ns{filter:none}
 </style>
 <style id="c2">
