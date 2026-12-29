@@ -81,7 +81,7 @@ function strip(items, dir, proj) {
     im.alt = cap; im.draggable = false; im.decoding = 'async'; im.src = dir + (vid ? file.replace(/\.mp4$/, '-poster.jpg') : file);
     b.append(im); if (vid && /tap/.test(size || '')) b.append(el('i', 'pc-v', ''));
     const t = { b, im, ar: 1.4, s: 0, w: 0, n, file, cap, vid, tap: /tap/.test(size || '') };
-    im.onload = () => { t.ar = im.naturalWidth / im.naturalHeight || 1.4; lay(); };
+    im.onload = () => { if (im.decode) im.decode().catch(() => {}); t.ar = im.naturalWidth / im.naturalHeight || 1.4; lay(); };
     b.onmouseenter = b.onfocus = () => { capl.textContent = cap; };
     b.onmouseleave = b.onblur = () => { capl.textContent = 'Drag to explore. Press a piece to open it.'; };
     b.onclick = e => { if (moved > 6) { e.preventDefault(); return; } big(items, dir, n, proj); };
@@ -91,11 +91,14 @@ function strip(items, dir, proj) {
   let W = 0, U = 1, total = 0, pos = 0, goal = 0, vel = 0, drag = null, moved = 0, raf = 0, auto = 1;
   const H = 240, TW = 280, P = 470, R = 500, Z0 = R, GAP = 2 * Math.PI * R / 11 - TW, WORLD = 1424;   /* the ring from her Framer site (Concept Art, Burna Museum): 11 cards of 280 x 240 on a circle of radius 500, seen from 470 */
   function lay() { let s = 0; for (const t of tiles) { t.w = TW; t.s = s + t.w / 2; s += t.w + GAP; t.b.style.width = t.w + 'px'; t.b.style.height = H + 'px'; t.b.style.margin = (-H / 2) + 'px 0 0 ' + (-t.w / 2) + 'px'; } total = s; draw(); }
+  /* 29.12 Sofia: a piece vanished at the side while part of it was still in view. Pieces were hidden at one fixed angle, which on a wide window lies inside the picture. Now the angle is worked out from the window: a piece is hidden only once its nearest edge is outside, and shown again a little before it comes in, so its picture is ready */
+  let edge = 2, edgeW = 0;
+  function findEdge() { edgeW = W; const p = P * U; let a = .6; for (; a < 3; a += .01) { const x = R * Math.sin(a) - TW / 2 * Math.cos(a), z = -R * Math.cos(a) - TW / 2 * Math.sin(a); if (z >= p * .98 || R + p * Math.cos(a) < 0 || x * U * p / (p - z) > W / 2) break; } edge = a + .12; }
   function draw() {
-    W = wrap.clientWidth || 1; U = Math.max(W / WORLD, W < 760 ? .5 : .95);   /* 28.12 Sofia: on the phone the ring is small and clearly curved, as on the computer */   /* on a phone the pieces are bigger, so the strip fills its band */ ring.style.perspective = P * U + 'px';
+    W = wrap.clientWidth || 1; U = Math.max(W / WORLD, W < 760 ? .5 : .95);   /* 28.12 Sofia: on the phone the ring is small and clearly curved, as on the computer */   /* on a phone the pieces are bigger, so the strip fills its band */ if (W !== edgeW) findEdge(); ring.style.perspective = P * U + 'px';
     for (const t of tiles) {
-      const s = ((t.s - pos + total / 2) % total + total) % total - total / 2, th = s / R, x = R * Math.sin(th), z = -Z0 + R * (1 - Math.cos(th)), a = th * 180 / Math.PI, far = Math.abs(th) > 2;
-      t.b.style.visibility = far ? 'hidden' : 'visible';
+      const s = ((t.s - pos + total / 2) % total + total) % total - total / 2, th = s / R, x = R * Math.sin(th), z = -Z0 + R * (1 - Math.cos(th)), a = th * 180 / Math.PI, far = Math.abs(th) > edge;
+      t.b.style.visibility = far ? 'hidden' : 'inherit';   /* 29.12 never 'visible': that kept the pieces of a closed page on top of the Work page, unseen but still pressable, so a tap on a piece there opened a piece of the project closed before */
       if (t.vid && !t.tap) {
         if (!far && !t.v) { const v = t.v = el('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.poster = t.im.src; kcChain(v, dir + t.file); v.setAttribute('aria-hidden', 'true');   /* the whole reel, never a cut; the short loop only where no full one exists */ t.b.insertBefore(v, t.im.nextSibling); }
         if (t.v) { if (far) { if (!t.v.paused) t.v.pause(); } else if (t.v.paused && !t.wait) { t.wait = 1; const q = t.v.play(); if (q && q.then) q.then(() => { t.wait = 0; t.b.classList.add('live'); }, () => { t.wait = 0; }); else t.wait = 0; } }
@@ -247,7 +250,8 @@ export function show(id, x, y) {
 /* 27.12 the floating work page opens one piece big, from any section */
 export function piece(items, n, label) { big(items, '', n, label); }
 export function hide() {
-  if (!last) return; last = null; shut(); if (stopStrip) { stopStrip(); stopStrip = null; } box.classList.remove('on'); document.documentElement.classList.remove('inproj'); $('#stage').inert = false;
+  if (!last) return; last = null; shut(); setTimeout(() => { if (!last) body.textContent = ''; }, 1000);   /* a closed page leaves nothing behind */
+  if (stopStrip) { stopStrip(); stopStrip = null; } box.classList.remove('on'); document.documentElement.classList.remove('inproj'); $('#stage').inert = false;
   box.querySelectorAll('video').forEach(v => v.pause());
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
