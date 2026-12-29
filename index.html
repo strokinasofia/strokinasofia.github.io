@@ -386,6 +386,16 @@ main{inset:92px 0 150px}
 .lu-o i.s{opacity:1;background:#d7f351;color:#111}
 .lu-row{padding-bottom:34px}
 @media (max-width:760px){.lu-row{padding-top:calc(var(--fh)*.24);margin-top:calc(var(--fh)*-.2);padding-bottom:calc(34px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.lu-f{touch-action:pan-x pan-y}.lu-f.on{touch-action:pan-y}}
+/* 29.12 Sofia, phones: a long text is never cut by an invisible box. It runs on down behind the dolls and can be pushed up until its last line stands clear above them */
+@media (max-width:760px){.lu-p:not(.lu-0){top:-22px;bottom:auto;height:calc(100vh - 82px);height:calc(100dvh - 82px);box-sizing:border-box;padding:22px 0 calc(var(--fh)*1.2 + 74px + env(safe-area-inset-bottom));scrollbar-width:none;overscroll-behavior:contain}
+.lu-p::-webkit-scrollbar{display:none}.lu-p.sc{-webkit-mask:linear-gradient(#0000,#000 24px);mask:linear-gradient(#0000,#000 24px)}
+.lu-row{position:relative;z-index:2;overflow-y:hidden;touch-action:pan-x}.lu-f{touch-action:pan-x}.lu-f.on{touch-action:none}
+.lu-i:has(.ig-motto){flex-direction:column;gap:14px}
+/* the same colours as before, without blending the whole screen again for every movement of a doll */
+body:has(#information.on) header{mix-blend-mode:normal;color:#191918;--acc:#191918;--ink:#191918;--bg:#e6e6e7}
+.dark body:has(#information.on) header{color:#e4e4e3;--acc:#e4e4e3;--ink:#e4e4e3;--bg:#1b1b1c}
+body:has(#information.on) #rights{mix-blend-mode:normal;color:#191918}.dark body:has(#information.on) #rights{color:#e4e4e3}}
+.lu-s{position:absolute;pointer-events:none;max-width:none}.lu-c.ns{filter:none}
 </style>
 <style id="c2">
 /* 28.12 Sofia: the contact page had fallen out of the site's look. Now it speaks the same language as information and the project pages:
@@ -688,6 +698,12 @@ var i=+b.dataset.i;pk[i]=b.dataset.f;try{localStorage.setItem('igPick',JSON.stri
 <script>(function(){var d=document.querySelector('.lu');if(!d)return;var ps=[].slice.call(d.querySelectorAll('.lu-p')),fs=[].slice.call(d.querySelectorAll('.lu-f'));
 function set(n){d.classList.toggle('sel',n>=0);fs.forEach(function(f){f.classList.toggle('on',+f.dataset.n===n)});ps.forEach(function(p){var on=n<0?p.classList.contains('lu-0'):+p.dataset.n===n;p.classList.toggle('on',on);[].forEach.call(p.querySelectorAll('video'),function(v){if(on){var q=v.play();if(q&&q.catch)q.catch(function(){})}else v.pause()})})}
 fs.forEach(function(f){f.addEventListener('click',function(e){e.stopPropagation();set(f.classList.contains('on')?-1:+f.dataset.n);if(f.classList.contains('on')&&f.scrollIntoView&&innerWidth<=760)f.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})})});
+/* 29.12 phones: the text starts at its top each time; it goes soft under the bar once it is pushed up; a swipe up or down that begins on a doll moves the text as well */
+ps.forEach(function(p){p.addEventListener('scroll',function(){p.classList.toggle('sc',p.scrollTop>1)},{passive:true})});fs.forEach(function(f){f.addEventListener('click',function(){ps.forEach(function(p){p.scrollTop=0})})});
+(function(){var row=d.querySelector('.lu-row'),T=null,mv=0,run=0;row.addEventListener('touchstart',function(e){run=0;mv=0;var q=e.touches[0],p=d.querySelector('.lu-p.on');T=e.touches.length===1&&innerWidth<=760&&p&&p.scrollHeight>p.clientHeight+1?{p:p,x:q.clientX,y:q.clientY,s:p.scrollTop,v:0,ly:q.clientY,t:performance.now(),on:0}:null},{passive:true});
+row.addEventListener('touchmove',function(e){if(!T)return;var q=e.touches[0],dx=q.clientX-T.x,dy=q.clientY-T.y;if(!T.on){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dx)>=Math.abs(dy)){T=null;return}T.on=1;T.y=q.clientY;dy=0}mv=performance.now();T.p.scrollTop=T.s-dy;var n=performance.now();T.v=T.v*.6+(T.ly-q.clientY)/Math.max(4,n-T.t)*.4;T.ly=q.clientY;T.t=n},{passive:true});
+function end(){var t=T;T=null;if(!t||!t.on)return;mv=performance.now();if(mv-t.t>90)return;var v=t.v,l=mv,me=run=mv;requestAnimationFrame(function go(n){if(run!==me)return;var dt=Math.min(50,Math.max(0,n-l));l=n;t.p.scrollTop+=v*dt;v*=Math.pow(.996,dt);if(Math.abs(v)>.02)requestAnimationFrame(go)})}
+row.addEventListener('touchend',end);row.addEventListener('touchcancel',end);row.addEventListener('click',function(e){if(mv&&performance.now()-mv<350){e.stopPropagation();e.preventDefault();return}/* the empty air above the hats lies over the text: a link or a video there still answers */if(e.target===row&&innerWidth<=760){var u=document.elementsFromPoint(e.clientX,e.clientY).filter(function(x){return x.closest('.lu-p.on')})[0],k=u&&(u.closest('a')||u.closest('video.lu-v'));if(k){e.stopPropagation();e.preventDefault();k.click()}}},true)})();
 d.addEventListener('click',function(e){if(!e.target.closest('.lu-f,.lu-i a,.lu-v'))set(-1)});var op={};try{op=JSON.parse(localStorage.getItem('luOpt'))||{}}catch(e){}[].forEach.call(d.querySelectorAll('.lu-o'),function(o){var im=o.parentNode.querySelector('img'),k=im.dataset.k,bs=[].slice.call(o.children);function pick(v){op[k]=v;im.src='info/lu/'+k+'-'+v+'.webp';bs.forEach(function(b,i){b.classList.toggle('s',i+1===v)});try{localStorage.setItem('luOpt',JSON.stringify(op))}catch(e){}}pick(op[k]||1);bs.forEach(function(b,i){b.addEventListener('click',function(e){e.stopPropagation();pick(i+1)})})});addEventListener('keydown',function(e){if(e.key==='Escape')set(-1)})})();</script>
 <script>
 (function(){var lu=document.querySelector('.lu'),top=lu&&lu.querySelector('.lu-top');if(!top)return;

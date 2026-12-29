@@ -450,6 +450,23 @@ function size() {
   });
 }
 
+/* 29.12 phones: the soft shadow used to be blurred again by the browser for every single drawing of every doll, the heaviest thing on the page.
+   Now it is a small soft picture of its own behind her (same offset, softness and darkness), made again only when her outline really changes */
+const SHM = 64, SHQ = .5;
+function shadow(it, t) {
+  const w = parseFloat(it.cv.style.width), h = parseFloat(it.cv.style.height), key = it.by + it.spin + it.yaw * .6;
+  if (it.sh && it.shw === w && (Math.abs(key - it.shk) < .035 || t - it.sht < 110)) return;
+  if (!it.sh) { const c = it.sh = document.createElement('canvas'); c.className = 'lu-s'; it.f.insertBefore(c, it.cv); it.cv.classList.add('ns'); }
+  const R = it.i === figs.length - 1 ? 0 : SHM; // the last doll's shadow may not make the row longer
+  const c = it.sh, W = Math.round((w + SHM + R) * SHQ), H = Math.round((h + SHM * 2) * SHQ), st = c.style;
+  if (it.shw !== w || c.width !== W) { c.width = W; c.height = H; }
+  st.width = w + SHM + R + 'px'; st.height = h + SHM * 2 + 'px'; st.left = parseFloat(it.cv.style.left) - SHM + 'px'; st.top = parseFloat(it.cv.style.top) - SHM + 'px';
+  const x = c.getContext('2d'), far = W * 2; x.clearRect(0, 0, W, H);
+  x.shadowColor = 'rgba(0,0,0,.18)'; x.shadowBlur = 28 * SHQ; x.shadowOffsetX = far; x.shadowOffsetY = 18 * SHQ;
+  x.drawImage(gl.domElement, SHM * SHQ - far, SHM * SHQ, w * SHQ, h * SHQ);
+  it.shw = w; it.shk = key; it.sht = t;
+}
+
 function frame(it) {
   // world units per picture height, then the window the canvas shows: soles on the picture's bottom edge
   const u = HT / it.k, vh = PAD * u, b = SOLE - (PAD - 1) * (1 - UP) * u;
@@ -472,7 +489,7 @@ function tick(t) {
   // phones: only the dolls you can see are moved and drawn (a hair beyond the edges, so they are alive as they slide in)
   for (let i = 0; i < items.length; i++) {
     const it = items[i]; if (!it.ready) continue;
-    if (PHONE && it.shown) { const r = it.f.getBoundingClientRect(); if (r.right < -innerWidth * .15 || r.left > innerWidth * 1.15) { it.dirty = true; continue; } }
+    if (PHONE && it.shown) { const r = it.f.getBoundingClientRect(); if (r.right < -innerWidth * .08 || r.left > innerWidth * 1.08) { it.dirty = true; continue; } }
     move(it, t, dt, i, false);
   }
 }
@@ -499,9 +516,9 @@ function move(it, t, dt, i, rest) {
     const dy = ty - it.yaw, dp = tp - it.pit, y0 = it.yaw;
     // Sofia 28.12: turns must be gentle, never a zap. The turn is a soft spring: it starts slowly, flows, and settles slowly
     it.yv = it.yv || 0;
-    if (Math.abs(dy) > .0006 || Math.abs(it.yv) > .002 || Math.abs(dp) > .0006) { it.yv += (dy * 7.8 - it.yv * 5.6) * dt; it.yaw += it.yv * dt; it.pit += dp * (1 - Math.exp(-dt * 2.6)); it.dirty = true; }
+    if (Math.abs(dy) > .0006 || Math.abs(it.yv) > .002 || Math.abs(dp) > .0006) { it.yv += (dy * 7.8 - it.yv * 5.6) * dt; it.yaw += it.yv * dt; it.pit += dp * (1 - Math.exp(-dt * 2.6)); if (!PHONE || Math.abs(it.yaw - (it.dY || 0)) + Math.abs(it.pit - (it.dP || 0)) > .004) it.dirty = true; } // phones: a turn too small to see waits for the next idle drawing, 1/30 s later at most
     // the eyes run ahead of the head, like the landing doll's
-    if (it.eu) { const ke = Math.min(1, dt * 12), gx0 = it.gx, gy0 = it.gy; it.gx += (ex - it.gx) * ke; it.gy += (ey - it.gy) * ke; if (Math.abs(it.gx - gx0) + Math.abs(it.gy - gy0) > .0004) it.dirty = true; }
+    if (it.eu) { const ke = Math.min(1, dt * 12), gx0 = it.gx, gy0 = it.gy; it.gx += (ex - it.gx) * ke; it.gy += (ey - it.gy) * ke; if (PHONE ? Math.abs(it.gx - (it.dX || 0)) + Math.abs(it.gy - (it.dZ || 0)) > .012 : Math.abs(it.gx - gx0) + Math.abs(it.gy - gy0) > .0004) it.dirty = true; }
     const s0 = it.spin;
     if (!it.drag || !it.drag.on) {
       if (Math.abs(it.spv) > .05) { it.spv = Math.max(-3.4, Math.min(3.4, it.spv)); it.spin += it.spv * dt; it.spv *= Math.pow(.06, dt); it.bk = Math.abs(it.spv); }
@@ -514,7 +531,7 @@ function move(it, t, dt, i, rest) {
     // when nothing turns, the small idle motion is drawn at half rate
     if (!calm && (it.dirty || Math.abs(it.sv) > .01 || it.stp || (fr + i) % 2 === 0)) { life(it, t, dt * (it.dirty ? 1 : 2), vel); it.dirty = true; }
     if (!it.dirty) return;
-    it.dirty = false;
+    it.dirty = false; it.dY = it.yaw; it.dP = it.pit; it.dX = it.gx; it.dZ = it.gy;
     it.p.position.y = it.py || 0;
     // the body turns part of the way, the head the rest and looks up or down
     it.p.rotation.y = it.by + it.spin; // the body follows her feet, the head leads
@@ -532,6 +549,7 @@ function move(it, t, dt, i, rest) {
     // phones: only this doll's bones are worked out, not all nine for every drawing (same picture, less heat)
     if (PHONE) { scene.matrixWorldAutoUpdate = false; if (!scene.userData.set) { scene.userData.set = 1; scene.updateMatrixWorld(true); } it.p.updateMatrixWorld(true); }
     it.p.visible = true; gl.render(scene, cam); it.p.visible = false;
+    if (PHONE && !it.solo) shadow(it, t);
     if (hand) it.cx.transferFromImageBitmap(gl.domElement.transferToImageBitmap());
     else { it.cx.clearRect(0, 0, cw, ch); it.cx.drawImage(gl.domElement, 0, 0); }
     if (!it.shown) { it.shown = true; if (it.solo) it.box.classList.add('on'); else if (revealed) it.f.classList.add('d3'); else { prog(); if (full()) reveal(); } }
