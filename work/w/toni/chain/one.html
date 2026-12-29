@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toni Novielli 3D charm</title>
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas.g{cursor:grabbing}</style></head><body>
+<canvas id="c" role="img" aria-label="3D charm from toninovielli.com. Drag to turn it."></canvas>
+<script type="importmap">{"imports":{"three":"./assets/3d/three.module.min.js"}}</script>
+<script type="module">
+/* One charm of Toni's chain on its own, to turn by hand (Sofia 27.12 18:03). It uses the same models and materials as the chain. */
+import * as THREE from 'three';
+import { cabeza, movil, flash, logo, gafas, gorra, studio } from './assets/3d/colgantes.js';
+const id = new URLSearchParams(location.search).get('id') || 'gorra', cv = document.getElementById('c');
+const tell = m => { try { parent.postMessage({ toniOne: m, id }, '*'); } catch (e) {} };
+try {
+  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.toneMapping = THREE.NeutralToneMapping; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, 1, .1, 100);
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-3, 6, 8); scene.add(key); scene.environment = studio(R, false);
+  let obj;
+  if (id === 'movil') { const photo = await new THREE.TextureLoader().loadAsync('assets/video/load-vito-uk.jpg').catch(() => new THREE.DataTexture(new Uint8Array([26, 47, 224, 255]), 1, 1)); photo.colorSpace = THREE.SRGBColorSpace; photo.needsUpdate = true; obj = movil(photo); }
+  else obj = await ({ cabeza, flash, logo, gafas, gorra }[id] || gorra)();
+  const piv = new THREE.Group(); piv.add(obj); scene.add(piv);
+  const box = new THREE.Box3().setFromObject(obj), ctr = box.getCenter(new THREE.Vector3()), rad = box.getSize(new THREE.Vector3()).length() / 2; obj.position.sub(ctr);
+  const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; const t = Math.tan(11 * Math.PI / 180); cam.position.set(0, 0, rad * 1.12 / (t * Math.min(1, cam.aspect))); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); };
+  addEventListener('resize', fit); fit();
+  let ry = -.35, rx = .08, vy = 0, held = null, last = performance.now();
+  cv.onpointerdown = e => { held = { x: e.clientX, y: e.clientY, ry, rx }; vy = 0; cv.classList.add('g'); try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
+  cv.onpointermove = e => { if (!held) return; const n = held.ry + (e.clientX - held.x) * .01; vy = n - ry; ry = n; rx = Math.max(-1.2, Math.min(1.2, held.rx + (e.clientY - held.y) * .008)); };
+  cv.onpointerup = cv.onpointercancel = () => { held = null; cv.classList.remove('g'); };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick = now => { requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!held) { ry += vy; vy *= .94; if (!still && Math.abs(vy) < .002) ry += dt * .35; } piv.rotation.set(rx, ry, 0); R.render(scene, cam); };
+  requestAnimationFrame(tick); tell('ready');
+} catch (e) { tell('fail'); }
+</script></body></html>

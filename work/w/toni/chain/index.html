@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toni Novielli chain</title>
+<style>
+@font-face{font-family:Inter;src:url(assets/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(assets/fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:Inter,system-ui,sans-serif}
+#inicio{position:absolute;inset:0;overflow:hidden}
+#chain,#still{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#still{object-fit:contain;cursor:auto}
+#chain.hot{cursor:pointer}#chain.drag{cursor:grabbing}
+.tip{position:absolute;left:0;top:0;z-index:2;margin:0;pointer-events:none;opacity:0;transition:opacity .18s;background:#111;color:#e8e8e8;padding:8px 13px 9px;border-radius:8px;font-size:13px;line-height:1.3;white-space:nowrap}
+.tip.on{opacity:1}.tip b{display:block;font-weight:600}.tip span{opacity:.75}
+</style></head><body>
+<section id="inicio">
+  <canvas id="chain" role="img" aria-label="A chain with a cap, a phone, Toni's head, the TN logo, a flash and a pair of shades hanging from it"></canvas>
+  <!-- 28.12 Sofia: the loading picture must sit exactly where the live chain will be. Both pictures are taken from the live chain itself, at the shape of the frame on a computer and on a phone -->
+  <picture><source media="(max-aspect-ratio: 21/10)" srcset="assets/3d/cadena-phone.webp"><img id="still" src="assets/3d/cadena.webp" alt=""></picture>
+  <p class="tip" id="tip" aria-hidden="true"><b></b><span></span></p>
+</section>
+<a id="ig" href="https://www.instagram.com/toninovielli" target="_blank" rel="noopener" hidden></a>
+<script>
+/* the light: the flash charm switches it, as on his site */
+(function(){var on=/[?&]light=1/.test(location.search);
+  window.luz={get on(){return on},set:true,flash:function(){on=!on;dispatchEvent(new CustomEvent('luz',{detail:on}));try{parent.postMessage({toniLuz:on},'*')}catch(e){}}};
+  addEventListener('message',function(e){if(e.data&&typeof e.data.toniLuz==='boolean'&&e.data.from==='page'&&e.data.toniLuz!==on){on=e.data.toniLuz;dispatchEvent(new CustomEvent('luz',{detail:on}))}});
+})();
+</script>
+<script>
+/* 28.12 Sofia: on her phone the chain stayed empty. The still picture of the chain now shows from the start
+   and gives way only once the live chain is really running; if the phone drops the 3D, the picture comes back */
+(function(){var cv=document.getElementById('chain'),st=document.getElementById('still'),sec=document.getElementById('inicio'),lost=false;
+  cv.style.opacity=0;cv.style.transition='opacity .4s';st.style.transition='opacity .4s';
+  cv.addEventListener('webglcontextlost',function(){lost=true;cv.style.opacity=0;st.hidden=false;st.style.opacity=1});
+  var t=setInterval(function(){if(lost){clearInterval(t);return}if(sec.dataset.ready==='1'&&!cv.hidden){clearInterval(t);setTimeout(function(){if(lost)return;cv.style.opacity=1;st.style.opacity=0},500)}},200);
+})();
+</script>
+<script type="importmap">{"imports":{"three":"./assets/3d/three.module.min.js"}}</script>
+<script type="module" src="assets/3d/cadena.js" onerror="document.getElementById('chain').hidden=true;document.getElementById('still').hidden=false"></script>
+</body></html>

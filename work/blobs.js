@@ -1,0 +1,36 @@
+/* site path -> url of the sharp copy in the media storage (uploaded from the Mac 27.12). A path not listed here plays its file in w/ */
+window.KCBLOB = {
+"w/dropset/19-led-screen-fran-hernandez-full.mp4": "/_blob/e22ce23ccf4d4a1a7a04224913430fb7",
+"w/dropset/22-led-screen-val-thorens-type-full.mp4": "/_blob/39db3d652d1e000e6d562fff4e7407de",
+"w/dropset/10-led-screen-sera-de-villalta-full.mp4": "/_blob/13e67cfb90caf18a8438207d165a07db",
+"w/dropset/23-red-3d-loop-rings.mp4": "/_blob/a9465672ed5b6118523021126fb482e0",
+"w/dropset/24-red-3d-loop-letter-wall.mp4": "/_blob/bffd6421459751fa3bbaf68e0ba74e3a",
+"w/dropset/02-led-screen-3d-room-full.mp4": "/_blob/d585eb86364f9a196eadb6180519b80a",
+"w/dropset/09-led-screen-crusy-3d-stage.mp4": "/_blob/191f59a04601f4fd390cecc98a6e4e4f",
+"w/dropset/20-led-screen-crusy-type-full.mp4": "/_blob/be2fe51f86cb3a6ff4ac8287b5f430d9",
+"w/dropset/41-thank-you-21-11-reel-full.mp4": "/_blob/2e5d291f7b32f5211d5fed7b6f4ff9a1",
+"w/dropset/43-barcelona-luz-de-gas-reel-full.mp4": "/_blob/de283f26dd35b0a19d8d8218363a1e7c",
+"w/dropset/r-coming-soon.mp4": "/_blob/51df9b15a5a096ac7b053e0f3fe22971",
+"w/dropset/r-red-recap.mp4": "/_blob/490711804dd881117e49876ecc7028ad",
+"w/dropset/s-24-10-2.mp4": "/_blob/031f43e2d223b53636640110ccf844ed",
+"w/dropset/s-drop-2-sold-out.mp4": "/_blob/fdb77e90a7b2bffe7ba9469290cd43de",
+"w/dropset/s-madrid-30-10.mp4": "/_blob/36771ce498fd43875419ddc16c15097c",
+"w/dropset/s-val-thorens-abstract-1.mp4": "/_blob/6a52671684c7744b2196a0ec512b7aa9",
+"w/dropset/s-xmas-video-1.mp4": "/_blob/066929fec6d52dcbf382065d11fcedbd",
+"w/others/09-name-dice-full.mp4": "/_blob/e23628d0362ceb7e40d5d6f0b5c2de48",
+"w/others/14-chaos-peace-letters-full.mp4": "/_blob/0994f8d639d99f6c13a8ab05b039acf3",
+"w/museum/08-outside-sky.mp4": "/_blob/8f2f1d97da6c1ba62bd5f463b2daf2c7",
+"w/museum/13-best-head-fly-in.mp4": "/_blob/8092590f856fbeadb012ee838c8d52e3",
+"w/museum/14-best-red-path.mp4": "/_blob/4d49f8e392aa6923ffce0525893bee6f",
+"w/museum/16-best-garden-gate.mp4": "/_blob/5ce6e000dd92e0f3d4e2cb505807694b",
+"w/museum/17-best-garden-pool.mp4": "/_blob/9bcd405b5f5c252378bcabcdb5d77458",
+"w/museum/01-entrance-fly-in-full.mp4": "/_blob/585d4f237cdea9582d6843a51469884b",
+"w/others/13-chaos-peace-film-full.mp4": "/_blob/78fea33d52e05ce864b9d7d63766580a",
+"w/dropset/21-led-screen-mecha-full.mp4": "/_blob/11ddf7dd40d0a06c3cb46957d5e5860d",
+"w/dropset/28-red-3d-loop-tape-full.mp4": "/_blob/1702a04c0170c3fdd2903bf71f1a3752",
+"w/dropset/17-led-screen-kaeru-full.mp4": "/_blob/0ebaeb80b21f8a103d0d04cdc88a08aa",
+"w/dropset/01-led-screen-simone-liberali-full.mp4": "/_blob/2c98e3578fb19fb7a486757bfc2962a8",
+"w/dropset/18-led-screen-sorley-full.mp4": "/_blob/b1369e394f7ce09288b465e498efe508"
+};
+/* 29.12: outside Claude (GitHub Pages, snsm.es) the same videos are plain files in /media, named by id */
+(function(){if(/claude/i.test(location.hostname))return;var up=/\/work\/[^\/]*$/.test(location.pathname)?'../':'';for(var k in window.KCBLOB)window.KCBLOB[k]=window.KCBLOB[k].replace(/^\/_blob\/([0-9a-f]+)$/,up+'media/$1.mp4')})();

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Work · Sofia Nikol</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Archivo Expanded";src:url(archivo.woff2) format("woff2");font-weight:900}
+@font-face{font-family:"Inter Tight";src:url(inter.woff2) format("woff2");font-weight:500}
+:root{color-scheme:light;--bg:#e6e6e7;--ink:#121212}
+:root.dark{color-scheme:dark;--bg:#1b1b1c;--ink:#f1f1f1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Inter Tight",Arial,sans-serif;-webkit-font-smoothing:antialiased;transition:background .5s,color .5s}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+:focus-visible{outline:none}a:focus-visible,button:focus-visible{text-decoration:underline;text-underline-offset:4px}
+p,h1,h2{margin:0}
+header{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:30px;height:60px;padding:0 22px;font-size:24px;letter-spacing:-.045em;line-height:1;pointer-events:none}
+.brand{gap:10px}
+.right{display:flex;gap:14px;align-items:center}
+.right>*{pointer-events:auto}
+.right a,.right .pdf{transition:transform .2s}
+.right a:hover,.right .pdf:hover{transform:translateY(-3px)}
+.right svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4}
+.pdf{display:flex;align-items:center;gap:4px;font-size:19px;font-weight:700}
+.pdf svg{width:17px;height:17px;stroke-width:2.6}
+#clock{font-size:15px;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.7}
+header nav a{position:relative}
+header nav a::after{content:"";position:absolute;left:-3px;right:-3px;top:54%;height:2.5px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+header nav a:hover::after,header nav a[aria-current]::after{transform:none}
+#toast{position:fixed;left:50%;bottom:26px;z-index:9;transform:translate(-50%,20px);padding:12px 18px;border-radius:30px;background:var(--ink);color:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+header>*,header nav>*{pointer-events:auto}
+header a{display:flex;align-items:center;min-height:44px}
+header img{display:block;height:30px}
+.dark header img{filter:invert(1)}
+header nav{display:flex;gap:30px;margin-left:auto;align-items:center}
+header button{min-height:44px}
+#light{position:relative;width:46px;height:44px}
+#light::before{content:"";position:absolute;inset:10px 0;border-radius:20px;background:var(--ink)}
+#light::after{content:"";position:absolute;top:13px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg);transition:transform .3s}
+.dark #light::after{transform:translateX(22px)}
+main{position:fixed;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+main.on{cursor:pointer}main.grab{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+h1{position:fixed;left:18px;bottom:16px;z-index:1;pointer-events:none;font:900 clamp(30px,4.6vw,72px)/.85 "Archivo Expanded",Arial,sans-serif;letter-spacing:-.05em}
+#hint{position:fixed;right:20px;bottom:16px;z-index:1;pointer-events:none;text-align:right;line-height:1.2}
+#tip{position:fixed;left:0;top:0;z-index:6;pointer-events:none;padding:.12em .34em .16em;background:#d7f351;color:#111;font:500 22px/1 "Inter Tight",Arial,sans-serif;letter-spacing:-.045em;text-transform:uppercase;white-space:nowrap;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+[hidden]{display:none!important}
+.name{position:absolute;left:0;top:0;font-size:14px;line-height:1;white-space:nowrap;pointer-events:none}
+#keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#flood{position:fixed;inset:0;z-index:10;color:#fff;opacity:0;visibility:hidden;transition:opacity 0.4s ease,visibility 0s 0.4s}
+#flood.on{opacity:1;visibility:visible;transition:opacity 0.4s ease}
+#flood h2{position:absolute;left:16px;right:16px;bottom:48svh;text-align:center;font:900 clamp(34px,8vw,124px)/.9 "Archivo Expanded",Arial,sans-serif;letter-spacing:-.045em}
+#flood p{position:absolute;left:16px;right:16px;top:55svh;text-align:center}
+#flood p a{text-decoration:underline;text-underline-offset:4px}
+#back{position:absolute;top:12px;left:20px;min-height:44px}
+@media(max-width:760px){header{gap:12px;padding:0 12px;font-size:17px;letter-spacing:-.03em}header img{height:24px}.brand span,#clock{display:none}header nav{gap:12px}.right{gap:8px}.right svg{width:22px;height:22px}.pdf{font-size:15px}.pdf svg{width:14px;height:14px}h1{left:14px;bottom:20px}#hint{right:16px;bottom:20px;font-size:14px}#back{left:16px}}
+/* 27.12: top and bottom bars copied from the doll page (v97) */
+:root{--acc:var(--ink)}:root.dark{--acc:#d7f351}
+header{align-items:flex-start;gap:34px;height:auto;padding:22px 26px 0;font-size:12px;letter-spacing:.06em;line-height:1.35;text-transform:uppercase}
+header a{align-items:flex-start}
+.brand{display:flex;gap:12px;align-items:flex-start;min-height:44px;color:var(--acc)}
+.brand{align-items:center}
+.brand b{font:900 21px/1 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.045em;text-transform:lowercase;white-space:nowrap}
+.brand i{display:block;flex:none;width:47px;height:29px;margin-top:1px;background:currentColor;-webkit-mask:url(sn.svg) center/contain no-repeat;mask:url(sn.svg) center/contain no-repeat}
+header nav{gap:34px;align-items:flex-start}
+header nav a{min-height:44px}
+header nav a::after{left:0;right:0;top:18px;height:1.5px}
+.right{margin-top:-13px}.right a{align-items:center}
+.right svg{width:20px;height:20px;stroke-width:2.2}
+h1{left:26px;bottom:22px;color:var(--acc);font-weight:800;letter-spacing:-.035em;text-transform:lowercase}
+#foot{position:fixed;right:26px;bottom:22px;z-index:1;display:flex;align-items:flex-end;gap:26px;pointer-events:none;font-size:12px;letter-spacing:.06em;line-height:1.35;text-transform:uppercase}
+#hint{position:static;max-width:17em;opacity:.6;text-align:right;line-height:1.35}
+.corner{pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;padding-left:26px;border-left:1.5px solid currentColor}
+.corner .pdf{min-height:30px;margin-bottom:-8px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;transition:transform .2s}
+.corner .pdf:hover{transform:translateY(-3px)}
+.corner .pdf svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4}
+#clock{font-size:12px;letter-spacing:.06em;opacity:.6}
+@media(max-width:760px){header{gap:14px;padding:14px 14px 0;font-size:10px;letter-spacing:.02em}.brand span{display:none}.brand i{width:36px;height:22px;margin-top:-3px}header nav{gap:10px}.right{gap:8px;margin-top:-15px}.right svg{width:18px;height:18px}h1{left:14px;bottom:14px}#foot{right:14px;bottom:14px;font-size:10px}#hint{display:none}#clock{display:inline;font-size:10px}.corner{padding-left:14px}.corner .pdf{font-size:10px}}
+/* 27.12: project pages (projects.js). Grey ground, black type, neon blocks behind the key lines */
+:root{--neon:#d7f351}
+#proj{-webkit-mask-image:linear-gradient(#0000 22px,#000 104px);mask-image:linear-gradient(#0000 22px,#000 104px);--ppad:26px;position:fixed;inset:0;z-index:4;overflow:auto;background:var(--bg);padding:96px 26px 60px;visibility:hidden;opacity:0;transition:opacity 0.4s ease,visibility 0s 0.4s}
+#proj.on{visibility:visible;opacity:1;transition:opacity 0.4s ease}
+/* 15:03 Sofia: no circle opening. A page now fades in and its blocks rise softly into place, one after the other */#proj.on>*{animation:prise .75s cubic-bezier(.2,.7,.2,1) backwards}/* 15:04 Sofia: fun smooth text. Name letters swing up one after the other, the lime marker is drawn across each line, the facts rise in turn */.pt .ch{display:inline-block;transform-origin:0 100%;animation:chup .8s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:calc(.1s + var(--i)*.04s)}@keyframes chup{from{opacity:0;transform:translateY(.6em) rotate(9deg);filter:blur(8px)}}.pk span{animation:prise .6s .05s cubic-bezier(.2,.7,.2,1) backwards}#proj .hl span{background:linear-gradient(var(--neon),var(--neon)) 0 0/100% 100% no-repeat;animation:hlin .7s .55s cubic-bezier(.6,0,.2,1) backwards}@keyframes hlin{from{background-size:0 100%;color:inherit}}.pf div{animation:prise .7s cubic-bezier(.2,.7,.2,1) backwards}.pf div:nth-child(1){animation-delay:.6s}.pf div:nth-child(2){animation-delay:.72s}.pf div:nth-child(3){animation-delay:.84s}.pf .hl span{animation-delay:1s}.pf div:nth-child(2) .hl span{animation-delay:1.12s}.pf div:nth-child(3) .hl span{animation-delay:1.24s}@media (prefers-reduced-motion:reduce){.pt .ch,.pk span,#proj .hl span,.pf div{animation:none}}#proj.on>*:nth-child(2){animation-delay:.07s}#proj.on>*:nth-child(3){animation-delay:.14s}#proj.on>*:nth-child(n+4){animation-delay:.21s}@keyframes prise{from{opacity:0;transform:translateY(26px)}}@media (prefers-reduced-motion:reduce){#proj.on>*{animation:none}} .inproj header{background:none;color:#fff;--acc:#fff;--ink:#fff;--bg:#000;mix-blend-mode:difference;padding-bottom:6px}.inproj h1,.inproj #foot{visibility:hidden}.inproj #tip{display:none}.inproj #stage{visibility:hidden}/* 18:20 Sofia: the keychain ring showed through the faded top of a project page */
+#projback{position:sticky;top:0;z-index:2;min-height:44px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-top:-20px}
+.pk{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.pt{margin:4px 0 0;font:900 clamp(40px,12.4vw,230px)/.82 "Archivo Expanded",Arial,sans-serif;letter-spacing:-.055em;text-transform:lowercase;white-space:nowrap;color:var(--acc)}
+.pt.long{font-size:clamp(30px,8.2vw,150px)}
+.hl span{background:var(--neon);color:#111;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:.04em .28em .08em}
+.pl{max-width:22em;margin:clamp(22px,3.4vw,54px) auto 0;text-align:center;font-size:clamp(20px,2.7vw,40px);line-height:1.18;letter-spacing:-.035em;text-transform:uppercase;text-wrap:balance}
+.pf{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin:clamp(40px,6vw,90px) 0;text-align:center}
+.pf div{display:flex;flex-direction:column;align-items:center;gap:12px}
+.fa,.fc{font-size:12px;letter-spacing:.06em;text-transform:uppercase}.fc{opacity:.6;max-width:22em}
+.fb{font-weight:500;font-size:clamp(22px,2.9vw,44px);line-height:1.16;letter-spacing:-.04em;text-transform:uppercase;text-wrap:balance}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pg figure{margin:0;display:flex;flex-direction:column;border-radius:3px;background:color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden}
+.pg figure.wide{grid-column:span 2}.pg figure.full{grid-column:1/-1}.pg figure.tall{grid-row:span 2}
+.pg img,.pg video{display:block;width:100%;height:auto;flex:1;object-fit:cover}
+.pg .obj img{object-fit:contain;aspect-ratio:1;padding:9%}.pg .obj.wide img{aspect-ratio:2.06}
+.pg .dark{background:#151516}.pg .dark figcaption{color:#f1f1f1}.pg .full img{object-fit:contain;max-height:76vh}
+.pg figcaption{padding:9px 11px 10px;font-size:11px;letter-spacing:.06em;line-height:1.3;text-transform:uppercase}
+.pw{display:grid;grid-template-columns:3fr 1fr;gap:clamp(18px,2.4vw,38px);align-items:end;margin-bottom:14px}
+.pw figure{margin:0;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.pw figure.dark{background:#151516}.pw .dark figcaption{color:#f1f1f1}.pw img{display:block;width:100%;height:auto}
+.pw figcaption{padding:9px 11px 10px;font-size:11px;letter-spacing:.06em;line-height:1.3;text-transform:uppercase}
+.pp{margin:0;font-size:clamp(14px,1.15vw,17px);line-height:1.45;letter-spacing:-.01em;text-wrap:pretty}
+@media(max-width:760px){.pw{grid-template-columns:1fr}}
+.pcw{margin:0 calc(-1*var(--ppad,0px))}
+.pc{position:relative;height:clamp(270px,30vw,460px);overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:-2px}
+.pc.grab{cursor:grabbing}.pc-ring{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}.pc-t{pointer-events:auto}
+.pc-t{position:absolute;left:50%;top:50%;padding:0;border:0;background:#151516;cursor:pointer;transform-origin:50% 50%;backface-visibility:hidden;will-change:transform}
+.pc.grab .pc-t{cursor:grabbing}.pc-t img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}.pc-t video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .3s}.pc-t.live video{opacity:1}.pc:focus{outline:none}.pc:focus-visible{outline:none}
+.pc-t{outline:none}
+.pc-v{position:absolute;left:10px;bottom:10px;padding:9px 11px 9px 13px;background:var(--neon);line-height:0}.pc-v::before{content:"";display:block;width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #111}
+.pc-bar{display:flex;justify-content:space-between;gap:20px;padding:10px var(--ppad,0px) 0;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.plb{position:fixed;inset:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,24vw);gap:clamp(16px,2.4vw,40px);align-items:end;padding:clamp(70px,7vw,96px) clamp(16px,2.6vw,40px) clamp(18px,2.6vw,40px);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.plb[hidden]{display:none}.plb-m{display:block;max-width:100%;max-height:calc(100dvh - clamp(110px,11vw,150px));width:auto;height:auto;justify-self:center;align-self:center;border-radius:3px;background:#151516}.plb-m.cut{background:none}.plb-m.turn{position:static;inset:auto;height:auto;width:min(100%,calc((100dvh - clamp(110px,11vw,150px))*var(--ar)));aspect-ratio:var(--ar);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.plb-m.turn.grab{cursor:grabbing}.plb-m.live{position:relative;overflow:hidden;touch-action:none}.plb-m.live canvas{position:absolute;inset:0}iframe.plb-m{border:0;background:none;color-scheme:normal}@media(max-width:760px){.plb-m.turn{width:min(100%,calc(58dvh*var(--ar)))}}video.plb-m{background:none;clip-path:inset(1px 2px 1px 1px)}.pv video{clip-path:inset(0 1px 0 0)}   /* 14:16 Sofia: no dark hairline along the edge of a video */
+.plb-ld,.plb-m.live{grid-column:1;grid-row:1}
+.plb-m.live{transition:opacity .45s ease}.plb-m.live.wait{opacity:0}
+.plb-ld{justify-self:center;align-self:center;display:flex;align-items:center;gap:12px;color:var(--acc);animation:plbld 1.3s ease-in-out infinite alternate}
+.plb-ld i{display:block;flex:none;width:60px;height:37px;background:currentColor;-webkit-mask:url(sn.svg) center/contain no-repeat;mask:url(sn.svg) center/contain no-repeat}
+.plb-ld b{font:900 26px/1 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.045em;text-transform:lowercase;white-space:nowrap}
+@keyframes plbld{from{opacity:.35}to{opacity:1}}
+.plb-i{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:0;background:none}
+.plb-n,.plb-w{font-size:11px;letter-spacing:.06em;text-transform:uppercase}.plb-i .fb{text-align:left;font-size:clamp(18px,1.7vw,26px)}.plb-a{margin:0;font-size:15px;line-height:1.4;letter-spacing:-.01em}.plb-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.plb-s{display:flex;align-items:center;gap:10px}
+@media(max-width:760px){.plb{grid-template-columns:1fr;align-items:start;align-content:center}.plb-m{max-height:58dvh}}
+.pv{margin:0 0 26px;border-radius:3px;overflow:hidden;background:#151516}.pv video{display:block;width:100%;height:auto;max-height:82vh;background:#151516}.pv figcaption{padding:9px 11px 10px;font-size:11px;letter-spacing:.06em;line-height:1.3;text-transform:uppercase;color:#f1f1f1}
+.pch{display:block;width:100%;height:clamp(260px,40vw,600px);border:0;background:transparent;color-scheme:normal}.pw.live{display:block;margin-bottom:26px}.pw.live .pch{width:calc(100% + 2*var(--ppad,0px));max-width:none;margin:0 calc(-1*var(--ppad,0px));height:clamp(300px,36vw,640px)}.pw.live .pp{max-width:46em;margin-top:16px}
+.pg.lead{margin-bottom:14px}.pg.lead.n1{grid-template-columns:1fr}.pg.lead.n2{grid-template-columns:1fr 1fr}
+.pm{column-gap:14px}.pm.c2{columns:2}.pm.c3{columns:3}.pm figure{margin:0 0 14px;break-inside:avoid;position:relative;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.pm img,.pm video{display:block;width:100%;height:auto}.pm figcaption{padding:9px 11px 10px;font-size:11px;letter-spacing:.06em;line-height:1.3;text-transform:uppercase}
+.pm .narrow img{width:56%;margin:0 auto}
+.pg figure{position:relative}
+.play{position:absolute;left:10px;top:10px;z-index:1;min-height:40px;padding:0 12px;background:var(--neon);color:#111;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-radius:3px}
+.pe{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}.pe .pv{margin-left:auto;margin-bottom:0!important}.pe .pv+.nx{margin-left:0}.pe .nx{margin-left:auto}
+.pb{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;border:0;border-radius:3px;background:color-mix(in srgb,var(--ink) 9%,transparent);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.pb:hover,.pb:focus-visible{background:var(--neon);color:#111;text-decoration:none}.pb.ico{width:46px;padding:0;justify-content:center;border-radius:50%}.pe{align-items:center}
+@media(max-width:760px){#proj{--ppad:14px;padding:70px 14px 40px}#projback{position:static;margin:0 0 14px}.pf{grid-template-columns:1fr;gap:30px;margin-bottom:26px}.pc{height:236px}.pc-bar{padding-top:4px}.pg{grid-template-columns:1fr 1fr;gap:8px}.pg figure.wide{grid-column:1/-1}.pt{white-space:normal}.pg.lead.n2{grid-template-columns:1fr}.pm{column-gap:8px}.pm.c3{columns:2}.pm.c2{columns:1}.pm figure{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+/* 27.12 02:50: the work page speaks the same language as the information page: a tall list of big names; the one on the line lights up, its charm floats beside it and its facts stand under the line */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#list{position:fixed;top:0;bottom:0;left:42%;right:0;z-index:1;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;scroll-snap-type:y proximity}
+#list::-webkit-scrollbar{display:none}
+.il{list-style:none;margin:0;padding:50vh 22px 50vh 0}
+.il>li{scroll-snap-align:center}
+.iw{display:block;padding:.02em 0;border:0;background:none;cursor:pointer;text-align:left;white-space:nowrap;font:800 min(5.1vw,100px)/1.04 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.035em;text-transform:lowercase;color:color-mix(in srgb,var(--ink) 15%,transparent);transition:color .3s}
+.iw:focus-visible{text-decoration:none;color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.il>li.on .iw{color:var(--acc);animation:iflash .7s}
+@keyframes iflash{0%,30%{color:#d7f351}100%{color:var(--acc)}}
+.dark .il>li.on .iw{animation-name:iflashd}@keyframes iflashd{0%,30%{color:#fff}100%{color:var(--acc)}}
+.ib{position:fixed;left:22px;top:50%;z-index:1;width:calc(42% - 44px);pointer-events:none}
+.ib-k{display:flex;align-items:center;gap:14px;margin:0;height:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--acc)}
+.ib-k::after{content:"";flex:1;height:1.5px;background:currentColor}
+.ib-c{position:absolute;left:0;top:22px;width:min(100%,430px);padding:0;pointer-events:auto;font-size:17px;line-height:1.3}
+.ib-c.in{animation:ibin .35s cubic-bezier(.2,.7,.2,1)}@keyframes ibin{from{opacity:0;transform:translateY(10px)}}
+.ib-j{list-style:none;margin:0;padding:0}.ib-j li{padding:9px 0;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}.ib-j li:first-child{padding-top:0}.ib-j li:last-child{border:0;padding-bottom:0}.ib-j b{display:block;font:800 14px/1.2 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.02em;text-transform:uppercase}.ib-j span{display:block;margin-top:3px;opacity:.62;font-size:15px}
+.ib-o{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);text-decoration:underline;text-underline-offset:.3em}
+.ib-o i{font-style:normal;transition:transform .25s}.ib-o:hover i{transform:translateX(6px)}
+.inproj #list,.inproj .ib{visibility:hidden}
+#foot .corner{border:0;padding:0}
+.name{display:none}
+@media(max-width:760px){#list{left:0;top:48%}.il{padding-left:14px;padding-right:14px}.iw{font-size:9.6vw}.ib{left:0;right:0;top:auto;bottom:0;width:auto;padding:12px 14px calc(38px + env(safe-area-inset-bottom));background:var(--bg);z-index:2}.ib-k{height:auto;margin-bottom:8px}.ib-c{position:static;width:auto;font-size:15px}.ib-j li{padding:6px 0}.ib-j li:nth-child(n+3){display:none}.ib-j li:nth-child(2){border:0}#list{scroll-snap-type:none;-webkit-mask-image:linear-gradient(transparent 0,#000 30px);mask-image:linear-gradient(transparent 0,#000 30px)}.il>li .iw{transition:opacity .25s,color .2s}.il>li:has(~li.on) .iw{opacity:0}#foot{display:none}}
+@media(prefers-reduced-motion:reduce){.il>li.on .iw,.ib-c.in{animation:none}}
+
+/* 27.12 12:25 work page laid out like the first page: giant project name on top, one big charm in the middle, small notes in the bottom corners */
+#big{position:fixed;left:0;right:0;top:66px;z-index:0;margin:0;text-align:center;white-space:nowrap;pointer-events:none;color:var(--acc);font:800 13.6vw/.8 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.035em;text-transform:lowercase}
+#big span{display:inline-block}
+#big.sw span{animation:bigin .5s cubic-bezier(.2,.7,.2,1)}@keyframes bigin{from{opacity:0;transform:translateY(.18em);letter-spacing:-.09em}}
+#stage{z-index:1}
+#wfoot{position:fixed;left:26px;right:150px;bottom:22px;z-index:2;display:flex;align-items:flex-end;gap:26px;pointer-events:none;font-size:12px;letter-spacing:.06em;line-height:1.35;text-transform:uppercase}
+#wfoot .lab{white-space:nowrap}
+.works{display:grid;grid-template-columns:repeat(4,auto);gap:0 30px;margin:0;padding:0;list-style:none}
+.works button{pointer-events:auto;min-height:26px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;white-space:nowrap;opacity:.5;transition:opacity .2s}
+.works button:hover,.works button.on{opacity:1;color:var(--acc)}.works button.on{text-decoration:underline;text-underline-offset:.25em}
+.wnote{margin-left:auto;max-width:25em;text-align:right;pointer-events:auto}
+.wnote p{margin:0}.wk{color:var(--acc)}
+.wf{list-style:none;margin:2px 0 0;padding:0;opacity:.6}.wf b{font-weight:500}
+.wo{display:inline-flex;align-items:center;gap:10px;min-height:34px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:.3em}
+.wo i{font-style:normal;transition:transform .25s}.wo:hover i{transform:translateX(6px)}
+.wh{opacity:.6}
+.wnote.in>*{animation:ibin .35s cubic-bezier(.2,.7,.2,1)}
+.inproj #big,.inproj #wfoot{visibility:hidden}
+@media(max-width:760px){#big{top:58px}#wfoot{left:14px;right:14px;bottom:calc(40px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr;gap:10px;font-size:10px}#wfoot .lab{display:none}.works{grid-template-columns:repeat(3,auto);justify-content:space-between;gap:0 10px}.wnote{margin:0;max-width:none;text-align:left;grid-row:1}.wf li:nth-child(n+2),.wh{display:none}}
+@media(prefers-reduced-motion:reduce){#big.sw span,.wnote.in>*{animation:none}}
+
+/* 27.12 12:50 floating work: cards round the charm, sections at the side */
+#cloud{display:contents}
+#stage{pointer-events:none}#stage canvas{pointer-events:auto}
+#secs{position:fixed;right:26px;top:50%;z-index:4;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+#secs button{position:relative;padding:2px 0 2px 22px;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;opacity:.5;cursor:pointer;white-space:nowrap;transition:opacity .2s}
+#secs button:hover,#secs button.on{opacity:1;color:var(--acc)}
+#secs button.on::before{content:"";position:absolute;left:0;top:50%;margin-top:-5px;border:5px solid transparent;border-left:8px solid currentColor;border-right:0}
+#wfoot{z-index:4}.wf{margin:2px 0 0;opacity:.6}
+.inproj #cloud,.inproj #secs{visibility:hidden}
+@media(max-width:760px){#secs{left:14px;right:14px;top:62px;transform:none;flex-direction:row;flex-wrap:wrap;gap:2px 14px;font-size:10px}#secs button{padding:4px 0}#secs button.on::before{display:none}#secs button.on{text-decoration:underline;text-underline-offset:.3em}.wf{display:block}}
+/* 16:22 three titles under the Editorial ring, each opens that project's page, where its 3D magazine floats (16:56) */
+#books{position:fixed;left:50%;bottom:clamp(96px,13vh,150px);z-index:4;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#books[hidden],.inproj #books{display:none}#books .lab{opacity:.6}
+#books button{padding:.5em .8em .55em;border:0;border-radius:2px;background:#d7f351;color:#111;font:900 12px/1 'Archivo Expanded',sans-serif;letter-spacing:.02em;text-transform:uppercase;cursor:pointer;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+#books button:hover{transform:translateY(-3px) rotate(-1.5deg)}
+.bk3{position:relative;width:100%;height:min(70vh,700px);margin:calc(clamp(40px,6vw,90px)*-.75) 0 0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.bk3.grab{cursor:grabbing}
+.bk3{z-index:2}.bkw{position:relative}.bkw>.pcw{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:1}.bkw .bk3{pointer-events:none}.bkz{position:absolute;top:0;bottom:0;left:50%;width:min(100%,calc(min(70vh,700px)*1.02));transform:translateX(-50%);pointer-events:auto}.bk3 canvas{position:absolute;left:0;top:-45%;width:100%;height:190%;pointer-events:none}.bkh{margin:-18px 0 0;position:relative;text-align:center;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+@media(max-width:760px){#books{left:14px;right:14px;transform:none;bottom:calc(172px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:6px}#books button{font-size:11px}.bk3{height:62vh}}
+/* 13:29 Sofia likes the lime highlighted text: same marker on the work page, and a clear way from every piece and charm into its project page */
+.wnote .wk{display:inline-block;padding:.12em .4em .16em;background:#d7f351;color:#111}
+.works button:hover,.works button.on,#secs button:hover,#secs button.on{background:#d7f351;color:#111;opacity:1}
+.works button{padding:0 .4em}#secs button{padding-right:.4em}
+.pb.op{min-height:0;padding:.1em .3em .14em;background:#d7f351;color:#111;font:500 clamp(20px,1.9vw,30px)/1 "Inter Tight",Arial,sans-serif;letter-spacing:-.045em;text-transform:uppercase;text-align:left;white-space:normal}
+.pb.op:hover{background:#111;color:#d7f351}
+/* picker for the selected work row */
+.wp{display:inline-block;min-height:0;margin-top:8px;padding:.12em .4em .16em;background:#d7f351;color:#111;font:inherit;letter-spacing:inherit;text-transform:uppercase;pointer-events:auto}
+.wp:hover{background:#111;color:#d7f351}
+.pick{position:fixed;inset:0;z-index:40;overflow:auto;background:var(--bg);color:var(--ink);padding:0 26px 60px}.pick[hidden]{display:none}
+.pk-top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:18px 0 12px;background:var(--bg)}
+.pk-h{margin-right:auto;font:800 clamp(18px,2vw,28px)/1 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.03em;text-transform:lowercase}
+.pk-n,.pk-b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.pk-b{min-height:34px;padding:0 12px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.pk-b:hover,.pk-save{background:#d7f351;color:#111}
+.pk-tabs{display:flex;flex-wrap:wrap;gap:6px;width:100%}.pk-tabs .on{background:#d7f351;color:#111}
+.pk-p{max-width:60em;margin:6px 0 0;font-size:14px;line-height:1.35}
+.pk-s{margin:30px 0 10px;font:800 14px/1 "Archivo Expanded","Inter Tight",Arial,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+.pk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
+.pk-t{position:relative;display:block;min-height:0;text-align:left;opacity:.55;transition:opacity .15s}.pk-t:hover,.pk-t.on{opacity:1}
+.pk-t img{display:block;width:100%;height:120px;object-fit:contain;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.pk-t span{display:block;margin-top:5px;font-size:11px;line-height:1.2;white-space:normal}
+.pk-t i{position:absolute;left:0;top:0;display:none;min-width:1.5em;padding:.1em .3em;background:#d7f351;color:#111;font:500 20px/1 "Inter Tight",Arial,sans-serif;font-style:normal;text-align:center}.pk-t.on i{display:block}
+.pick textarea{display:block;width:100%;max-width:60em;margin-top:10px;padding:10px;border:0;background:color-mix(in srgb,var(--ink) 7%,transparent);color:inherit;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical;outline:0}
+@media(max-width:760px){.pick{padding:0 14px 50px}.pk-g{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.pk-t img{height:90px}}
+.wl{margin:8px 0 0}.wl .wp{margin:0 0 0 6px;min-width:1.6em;background:color-mix(in srgb,var(--ink) 12%,transparent);color:inherit}.wl .wp.on,.wl .wp:hover{background:#d7f351;color:#111}
+</style>
+<style id="ph">@media (max-width:760px){
+/* 28.12 Sofia: project pages on the phone: smaller, tighter text and a small curved ring higher up */
+#proj{padding-top:64px;padding-bottom:84px}.pt{font-size:10.4vw}.pt.long{font-size:7.4vw}.pl{font-size:15px;margin-top:12px;max-width:24em}.pf{gap:14px;margin:20px 0 14px}.pf div{gap:4px}.fa,.fc{font-size:9.5px}.fb{font-size:16px}.pc{height:176px}.pe{margin-top:18px;gap:10px}.pw.live{margin-bottom:14px}.pw.live .pch{height:230px}
+header{flex-wrap:wrap;align-items:center;gap:0 12px;padding:12px 14px 0}
+.brand{order:1}.brand b{font-size:17px}
+header .right{order:2;margin:0 0 0 auto}
+header nav{order:3;flex:0 0 100%;margin:6px 0 0;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.05em}
+#secs{top:92px;z-index:6;flex-wrap:nowrap;justify-content:space-between;gap:0 6px;font-size:9.5px;letter-spacing:.01em}
+#secs button{white-space:nowrap}
+}#light{flex:none}</style>
+<style>/* 28.12 22:42 Sofia: no Instagram icon in the top bar (Instagram is linked at the bottom of the first page) */a[aria-label="Instagram"]{display:none!important}</style>
+</head>
+<body>
+<header>
+  <a id="home" class="brand" target="_blank" rel="noopener" href="https://claude.ai/artifact/BKLUwAcFJtMGTraMTv7Edp" aria-label="Sofia Nikol, back to the first page"><i></i><b>sofia&nbsp;nikol</b></a>
+  <nav aria-label="Main"><a target="_blank" rel="noopener" href="https://claude.ai/artifact/BKLUwAcFJtMGTraMTv7Edp#showreel">showreel</a><a id="now" href="#" aria-current="page">work</a><a target="_blank" rel="noopener" href="https://claude.ai/artifact/BKLUwAcFJtMGTraMTv7Edp#information">information</a><a target="_blank" rel="noopener" href="https://claude.ai/artifact/BKLUwAcFJtMGTraMTv7Edp#contact">contact</a></nav>
+  <div class="right">
+    <a href="https://www.instagram.com/sofianikol.sm/" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2.2h9.6a5 5 0 0 1 5 5v9.6a5 5 0 0 1-5 5H7.2a5 5 0 0 1-5-5V7.2a5 5 0 0 1 5-5Z"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.6" cy="6.4" r="1.5" fill="currentColor" stroke="none"/></svg></a>
+    <button id="light" aria-label="Light or dark background"></button>
+  </div>
+</header>
+<main id="stage"><canvas id="gl" role="img" aria-label="An engraved silver charm for the project that is lit up in the list"></canvas><div id="keys"></div></main>
+<h1 class="vh">work</h1>
+<div id="cloud"></div>
+<nav id="secs" aria-label="Sections of work"></nav>
+<div id="books" hidden aria-label="Flipbooks"><span class="lab">Flip through:</span></div>
+<div id="wfoot"><span class="lab">Selected work:</span><ul class="works"></ul>
+<div class="wnote" aria-live="polite"><p class="wk"></p><p class="wf"></p></div></div>
+<div id="foot"><div class="corner"><span id="clock" aria-hidden="true"></span><style>.pdfs{display:flex;flex-direction:column;align-items:flex-end}.pdfs .pdf{min-height:24px;margin-bottom:0}.pdfs .pdf:last-child{margin-bottom:-6px}</style><div class="pdfs"><button class="pdf" id="pdf" aria-label="Download my portfolio as a PDF">Portfolio <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11.5M4.8 9.6l5.2 5.2 5.2-5.2M4 18h12"/></svg></button><button class="pdf" id="pdf2" title="In Spanish" aria-label="Download my price list as a PDF, in Spanish">Prices <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11.5M4.8 9.6l5.2 5.2 5.2-5.2M4 18h12"/></svg></button></div></div></div>
+<section id="proj" aria-live="polite"><button id="projback">← all projects</button><div id="projbody"></div></section>
+<div id="tip" aria-hidden="true"></div>
+<section id="flood" aria-live="polite"><button id="back">← back to projects</button><h2></h2><p></p></section>
+<p id="toast" role="status"></p>
+<script>(function(){var r=document.documentElement,h=location.hash,m=h.match(/~(dark|light)/),v=null;try{v=localStorage.getItem('dollDark')}catch(e){}if(m){v=m[1]==='dark'?'1':'0';try{localStorage.setItem('dollDark',v)}catch(e){}try{history.replaceState(null,'',location.pathname+location.search+h.replace(/~(dark|light)/,''))}catch(e){}}if(v==='1')r.classList.add('dark');addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="claude.ai/artifact/"]');if(!a)return;var u=a.getAttribute('href').replace(/~(dark|light)/,'');a.setAttribute('href',u+(u.indexOf('#')<0?'#':'')+'~'+(r.classList.contains('dark')?'dark':'light'))},true)})()</script><script>/* when this page runs inside the main site (as its work page): same light or dark as the site, and the menu goes back to the site */
+(function(){var P=null;try{if(parent!==window&&parent.__dollSite)P=parent}catch(e){}if(!P)return;var r=document.documentElement,pr=P.document.documentElement;
+r.classList.toggle('dark',pr.classList.contains('dark'));
+addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="claude.ai/artifact/BKLUwAcFJtMGTraMTv7Edp"]');if(!a)return;e.preventDefault();e.stopPropagation();P.__leaveWork((a.getAttribute('href').split('#')[1]||'').replace(/~(dark|light)/,''))},true);
+/* 28.12 Sofia: the round Dropset buttons and other outside links did nothing here. Inside the site they are handed to the site's own page, which opens them */
+addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a||/claude\.ai\/artifact/.test(a.href)||!P.__openOut)return;e.preventDefault();P.__openOut(a.href)},true);
+new MutationObserver(function(){pr.classList.toggle('dark',r.classList.contains('dark'));try{localStorage.setItem('dollDark',r.classList.contains('dark')?1:0)}catch(e){}}).observe(r,{attributes:true,attributeFilter:['class']})})()</script>
+<script>
+// top bar: the clock shows the visitor's own time; the PDF button waits for the real PDF
+(function(){var c=document.getElementById('clock');function tick(){c.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}tick();setInterval(tick,1000);
+var t=document.getElementById('toast'),tt;['pdf','pdf2'].forEach(function(id,n){document.getElementById(id).onclick=function(){var S=0;try{S=parent!==window&&parent.__dollSite}catch(e){}if(S&&parent.__getPDF){parent.__getPDF(n?'prices':'');return}t.textContent=''+(n?'My price list':'My PDF portfolio')+' is on my site.';t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},2600)};});document.getElementById('now').onclick=function(e){e.preventDefault()}})();
+</script>
+<script src="blobs.js"></script>
+<script>window.kcChain=function(v,src,play){var B=window.KCBLOB||{},k=src.replace(/^.*?(?=w\/)/,''),f=src.replace(/\.mp4$/,'-full.mp4'),kf=k.replace(/\.mp4$/,'-full.mp4'),c=[B[kf],B[k],f,src].filter(function(x,i,a){return x&&a.indexOf(x)===i}),i=0;v.onerror=function(){if(++i<c.length){v.src=c[i];if(play||v.autoplay)v.play().catch(function(){})}else v.onerror=null};v.src=c[0]};</script>
+<script type="module" src="keychains.js"></script>
+<script>/* 29.12: on the public site the menu of the stand-alone work page leads to the site itself */
+(function(){if(/claude/i.test(location.hostname))return;document.title='Work · Sofia Nikol';try{if(parent!==window&&parent.__dollSite)return}catch(e){}[].forEach.call(document.querySelectorAll('a[href*="claude.ai/artifact/BKLUwAcFJtMGTraMTv7Edp"]'),function(a){var h=a.getAttribute('href').split('#')[1];a.setAttribute('href','../'+(h?'#'+h:''));a.removeAttribute('target')})})();</script>
+</body>
+</html>
