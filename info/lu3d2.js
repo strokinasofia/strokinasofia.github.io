@@ -293,7 +293,9 @@ function legs(it, tt) {
 
 /* the nine files are fetched together in the background soon after the site opens, so they are already here when information opens */
 const PRE = {};
-function grab(n) { return PRE[n] || (PRE[n] = fetch('info/lu3d2/' + n + '.glb').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })); }
+// phones and tablets take lighter copies of the dolls (info/lu3d2/m/) and draw only the ones on the screen; small laptops do not
+const PHONE = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) <= 600;
+function grab(n) { return PRE[n] || (PRE[n] = fetch('info/lu3d2/' + (PHONE ? 'm/' : '') + n + '.glb').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })); }
 function prefetch() { figs.forEach(function (f) { const m = /lu\/([a-z]+)\.webp/.exec(f.querySelector('img').getAttribute('src')); if (m && !(window.__luOnly && window.__luOnly.indexOf(m[1]) < 0)) grab(m[1]).catch(function () { delete PRE[m[1]]; }); }); }
 
 /* Sofia 28.12: no swapping one by one. The line-up waits behind a short loader and all nine appear together */
@@ -303,7 +305,10 @@ function hold() {
   ld = document.createElement('div'); ld.className = 'lu-ld'; ld.innerHTML = '<span>Loading</span><i><u></u></i>';
   root.appendChild(ld);
 }
-function prog() { if (ld) ld.querySelector('u').style.width = Math.round(100 * items.filter(function (x) { return x.shown; }).length / Math.max(1, items.length)) + '%'; }
+// on a phone the row appears as soon as every doll on the screen is ready; the others are finished before they slide in
+function need() { return PHONE ? items.filter(function (x) { return x.f.getBoundingClientRect().left < innerWidth; }) : items; }
+function full() { return items.length > 0 && need().every(function (x) { return x.shown || x.fail; }) && (!PHONE || items.every(function (x) { return x.img.complete; })); }
+function prog() { if (ld) { const n = need(); ld.querySelector('u').style.width = Math.round(100 * n.filter(function (x) { return x.shown; }).length / Math.max(1, n.length)) + '%'; } }
 function reveal() {
   if (revealed) return; revealed = true;
   items.forEach(function (x) { if (x.shown) x.f.classList.add('d3'); });
@@ -384,7 +389,7 @@ function start() {
         const cv = document.createElement('canvas'); cv.className = 'lu-c'; f.insertBefore(cv, img.nextSibling);
         it.cv = cv; it.cx = cv.getContext('2d'); it.ready = true;
         size();
-      }).catch(function () { it.fail = true; if (!revealed && items.every(function (x) { return x.shown || x.fail; })) reveal(); });
+      }).catch(function () { it.fail = true; if (!revealed && full()) reveal(); });
     });
   });
 }
@@ -458,10 +463,16 @@ function tick(t) {
   solos.forEach(function (it) { soloTick(it, t); });
   if (!root || !root.getClientRects().length || !items.length) return;
   if (!revealed && !ldT) ldT = setTimeout(reveal, SMALL ? 20000 : 45000); // never wait longer than this once the page is open
+  if (PHONE && !revealed && full()) reveal();
   const h0 = items[0].img.offsetHeight; if (!h0) return;
   if (h0 !== lastH) { lastH = h0; size(); }
   const dt = Math.min(.05, (t - t0) / 1000 || .016); t0 = t;
-  for (let i = 0; i < items.length; i++) if (items[i].ready) move(items[i], t, dt, i, false);
+  // phones: only the dolls you can see are moved and drawn (a hair beyond the edges, so they are alive as they slide in)
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]; if (!it.ready) continue;
+    if (PHONE && it.shown) { const r = it.f.getBoundingClientRect(); if (r.right < -innerWidth * .15 || r.left > innerWidth * 1.15) { it.dirty = true; continue; } }
+    move(it, t, dt, i, false);
+  }
 }
 // one doll, one moment: where she looks, her steps, her breathing, and the drawing
 function move(it, t, dt, i, rest) {
@@ -518,7 +529,7 @@ function move(it, t, dt, i, rest) {
     const cw = it.cv.width, ch = it.cv.height; if (cw !== GW || ch !== GH) { GW = cw; GH = ch; gl.setSize(cw, ch, false); }
     it.p.visible = true; gl.render(scene, cam); it.p.visible = false;
     it.cx.clearRect(0, 0, cw, ch); it.cx.drawImage(gl.domElement, 0, 0);
-    if (!it.shown) { it.shown = true; if (it.solo) it.box.classList.add('on'); else if (revealed) it.f.classList.add('d3'); else { prog(); if (items.every(function (x) { return x.shown || x.fail; })) reveal(); } }
+    if (!it.shown) { it.shown = true; if (it.solo) it.box.classList.add('on'); else if (revealed) it.f.classList.add('d3'); else { prog(); if (full()) reveal(); } }
 }
 
 if (figs.length) {

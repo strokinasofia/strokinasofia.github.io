@@ -1,11 +1,13 @@
 import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const cv=document.getElementById('gl'),stage=document.getElementById('stage'),root=document.documentElement,q=new URLSearchParams(location.search);
 const coarse=matchMedia('(pointer:coarse)').matches;
+// phones and tablets get a lighter copy of the head (same shape, picture and eyes, a fifth of the triangles)
+const LITE=(coarse||Math.min(screen.width,screen.height)<=600)&&!q.get('full');
 const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:!!q.get('shot')});r.setPixelRatio(Math.min(devicePixelRatio,coarse?2:2));
 const s=new THREE.Scene(),c=new THREE.OrthographicCamera(-1,1,1,-1,.01,100);c.position.set(0,0,5);
-const P=new THREE.Group(),H=new THREE.Group();s.add(P);P.add(H);
+let drawn=0;const P=new THREE.Group(),H=new THREE.Group();s.add(P);P.add(H);
 const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-const [g,tex,ltex,g2,ptex,emask,itex]=await Promise.all([ld.loadAsync('doll.glb'),new THREE.TextureLoader().loadAsync('tex.webp'),new THREE.TextureLoader().loadAsync('lash.webp'),ld.loadAsync('lashcards.glb'),new THREE.TextureLoader().loadAsync('lashcards.webp'),new THREE.TextureLoader().loadAsync('eyemask.webp'),new THREE.TextureLoader().loadAsync('iris.webp')]);emask.flipY=false;itex.flipY=false;itex.colorSpace=THREE.SRGBColorSpace;itex.anisotropy=8;ltex.flipY=false;ltex.colorSpace=THREE.SRGBColorSpace;ltex.anisotropy=8;
+const [g,tex,ltex,g2,ptex,emask,itex]=await Promise.all([ld.loadAsync(LITE?'doll-m.glb':'doll.glb'),new THREE.TextureLoader().loadAsync('tex.webp'),LITE&&!q.get('lash')?new THREE.Texture():new THREE.TextureLoader().loadAsync('lash.webp'),ld.loadAsync('lashcards.glb'),new THREE.TextureLoader().loadAsync('lashcards.webp'),new THREE.TextureLoader().loadAsync('eyemask.webp'),new THREE.TextureLoader().loadAsync('iris.webp')]);emask.flipY=false;itex.flipY=false;itex.colorSpace=THREE.SRGBColorSpace;itex.anisotropy=8;ltex.flipY=false;ltex.colorSpace=THREE.SRGBColorSpace;ltex.anisotropy=8;
 tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
 const o=g.scene;H.add(o);let fur;o.updateWorldMatrix(true,true);const oInv=new THREE.Matrix4().copy(o.matrixWorld).invert();
 // v65 eyes: the eyeballs are drawn in the face shader. Each fragment knows where it is on the original picture (front projection of doll space), so the iris is a sprite placed on an imaginary eyeball and turned by the gaze; highlights are computed from the light, so they move when the head moves.
@@ -61,6 +63,11 @@ let stick=()=>0;const R0=Math.PI/180;
 {let body;o.traverse(m=>{if(m.isMesh&&m.material.uniforms&&m.material.uniforms.toDoll)body=m});
  const cl=THREE.MathUtils.clamp,GW=220,GH=176,X0=-.5,Y0=-.5,CS=1/GW,zm=new Float32Array(GW*GH).fill(-9),bp=body.geometry.attributes.position,tm=body.material.uniforms.toDoll.value,v=new THREE.Vector3();
  for(let i=0;i<bp.count;i++){v.fromBufferAttribute(bp,i).applyMatrix4(tm);if(v.z<.1)continue;const gx=Math.floor((v.x-X0)/CS),gy=Math.floor((v.y-Y0)/CS);if(gx<0||gy<0||gx>=GW||gy>=GH)continue;const k=gy*GW+gx;if(v.z>zm[k])zm[k]=v.z}
+ // the lighter head has fewer points than this map has squares, so there the triangles themselves are drawn into it
+ if(LITE&&body.geometry.index){const ix=body.geometry.index,N3=bp.count,T=new Float32Array(N3*3);for(let i=0;i<N3;i++){v.fromBufferAttribute(bp,i).applyMatrix4(tm);T[3*i]=(v.x-X0)/CS-.5;T[3*i+1]=(v.y-Y0)/CS-.5;T[3*i+2]=v.z}
+  for(let i=0;i<ix.count;i+=3){const a=3*ix.getX(i),b=3*ix.getX(i+1),c=3*ix.getX(i+2);if(T[a+2]<.1||T[b+2]<.1||T[c+2]<.1)continue;const ax=T[a],ay=T[a+1],bx=T[b],by=T[b+1],cx=T[c],cy=T[c+1],D=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(D)<1e-9)continue;
+   const x1=Math.min(GW-1,Math.floor(Math.max(ax,bx,cx))),y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(GH-1,Math.floor(Math.max(ay,by,cy)));
+   for(let y=y0;y<=y1;y++)for(let x=Math.max(0,Math.ceil(Math.min(ax,bx,cx)));x<=x1;x++){const p=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/D,q=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/D,r=1-p-q;if(p<-1e-4||q<-1e-4||r<-1e-4)continue;const z=p*T[a+2]+q*T[b+2]+r*T[c+2],k=y*GW+x;if(z>zm[k])zm[k]=z}}}
  for(let pass=0;pass<5;pass++){const z2=zm.slice();for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){const k=y*GW+x;if(pass<3){if(zm[k]>-8)continue;let m=-9;for(const d of[-1,1,-GW,GW])m=Math.max(m,zm[k+d]);z2[k]=m}else{let a=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const z=zm[k+dy*GW+dx];if(z>-8&&Math.abs(z-zm[k])<.03){a+=z;n++}}if(n)z2[k]=a/n}}zm.set(z2)}
  const zat=(x,y)=>{const fx=cl((x-X0)/CS-.5,0,GW-1.001),fy=cl((y-Y0)/CS-.5,0,GH-1.001),ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,k=iy*GW+ix;return (zm[k]*(1-ax)+zm[k+1]*ax)*(1-ay)+(zm[k+GW]*(1-ax)+zm[k+GW+1]*ax)*ay};
  window.__zat=zat;
@@ -112,13 +119,14 @@ function aim(x,y){const nx=(x/W-.5)*2,ny=-(y/Hh-.5)*2;ty=THREE.MathUtils.clamp(n
 stage.addEventListener('pointerdown',e=>{const sd=shit(e.clientX,e.clientY);tap=sd?{d:sd,x:e.clientX,y:e.clientY}:null;tip();const p=sd?null:hit(e.clientX,e.clientY);stage.setPointerCapture(e.pointerId);stage.classList.add('spin');if(p){grab={p,x:e.clientX,y:e.clientY,ax:p.a.x,ay:p.a.y};p.t=new THREE.Vector2(p.a.x,p.a.y);dirty=1;return}drag={x:e.clientX,m:0}});
 stage.addEventListener('pointermove',e=>{if(grab){const p=grab.p,L=(p.max>.4?.5:.6)*Hh/(c.top-c.bottom),dx=(e.clientX-grab.x)/L,dy=(e.clientY-grab.y)/L,ry=P.rotation.y,cs=Math.cos(ry),sn=Math.sin(ry);p.t.set(cl(grab.ax+dx*sn*1.2-dy*.5,-p.max,p.max),cl(grab.ay+dx*cs*1.2,-p.max,p.max));moved=performance.now();dirty=1;return}if(!drag&&e.pointerType==='mouse'){const sd=shit(e.clientX,e.clientY);tip(sd,e.clientX,e.clientY);stage.style.cursor=sd||hit(e.clientX,e.clientY)?'pointer':''}if(drag){const dx=e.clientX-drag.x;drag.x=e.clientX;drag.m+=Math.abs(dx);spin+=dx/W*4.2;vel=dx/W*4.2;dirty=1;moved=performance.now()}else if(e.pointerType==='mouse')aim(e.clientX,e.clientY)});
 const up=e=>{stage.classList.remove('spin');if(tap){const t=tap;tap=null;if(e.type==='pointerup'&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<7){drag=null;vel=0;tip();dispatchEvent(new CustomEvent('sticker',{detail:{name:t.d.n,color:t.d.color,say:t.d.say,link:t.d.link,x:e.clientX,y:e.clientY}}));return}}if(grab){const p=grab.p;p.v.set((p.t.x-p.a.x)*14,(p.t.y-p.a.y)*14);p.t=null;grab=null;dirty=1;return}if(!drag)return;drag=null};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
-let pry=0,ppi=0,plx=0,ply=0;function frame(now){if(root.classList.contains('atwork')){last=now;requestAnimationFrame(frame);return}const dt=Math.min(.05,(now-last)/1e3);last=now;
+let pry=0,ppi=0,plx=0,ply=0;function frame(now){if(root.classList.contains('atwork')||(LITE&&/^#(information|contact)/.test(location.hash))){last=now;requestAnimationFrame(frame);return}const dt=Math.min(.05,(now-last)/1e3);last=now;
  if(!drag){if(Math.abs(vel)>1e-4){spin+=vel;vel*=Math.pow(.04,dt)}else{const t=Math.round(spin/(2*Math.PI))*2*Math.PI;spin+=(t-spin)*Math.min(1,dt*3.2)}}
  const k=Math.min(1,dt*7);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;gx+=(tgx-gx)*Math.min(1,dt*12);gy+=(tgy-gy)*Math.min(1,dt*12);
  // v71: when the cursor rests the eyes no longer jump to random spots; they drift very slowly and very little (fades in over 3 s after 2.5 s of rest)
  {const id=cl((now-moved-2500)/3000,0,1),ts=now/1e3;wx=id*(.02*Math.sin(ts*.31)+.008*Math.sin(ts*.73+1.3));wy=id*.008*Math.sin(ts*.23+.6)}
  const cm=window.__calm||0,ry=spin+yaw-cm*(spin-Math.round(spin/(2*Math.PI))*2*Math.PI+yaw),pq=pit*(1-cm),ox=gz.x,oy=gz.y;P.rotation.set(pq,ry,0);P.updateMatrixWorld();look(ry);if(stick(now))dirty=1;const pm=parts(dt,ry);const sig=pm+Math.abs(ry-pry)+Math.abs(pq-ppi)+Math.abs(gz.x-ox)+Math.abs(gz.y-oy)+Math.abs(lx-plx)+Math.abs(ly-ply);
- if(sig>1e-5||dirty){pry=ry;ppi=pq;plx=lx;ply=ly;r.render(s,c);dirty=0}
+ // a phone at rest: the eyes only drift very slowly, so that is drawn 15 times a second; anything that really moves is drawn every time
+ if(dirty||(sig>1e-5&&(!LITE||sig>.0012||now-drawn>64))){drawn=now;pry=ry;ppi=pq;plx=lx;ply=ly;r.render(s,c);dirty=0}
  requestAnimationFrame(frame)}
 document.getElementById('load').remove();requestAnimationFrame(frame);
 document.getElementById('light').onclick=()=>{root.classList.toggle('dark');try{localStorage.setItem('dollDark',root.classList.contains('dark')?1:0)}catch(e){}};
