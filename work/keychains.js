@@ -126,10 +126,10 @@ const circle = (x, y, r, n = 40) => Array.from({ length: n }, (_, i) => [x + r *
 const WIRE = .03, PITCH = .215;
 const stadium = (len, half, wire, seg = 72) => { const pts = [], s = len / 2 - half; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI; pts.push(V(half * Math.cos(a), s + half * Math.sin(a), 0)); } for (let i = 0; i <= 14; i++) { const a = Math.PI + i / 14 * Math.PI; pts.push(V(half * Math.cos(a), -s + half * Math.sin(a), 0)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), seg, wire, 12, true); };
 const linkGeo = stadium(PITCH + WIRE * 2, .088, WIRE);
-const jumpGeo = new THREE.TorusGeometry(.142, WIRE, 14, 56);
+const jumpGeo = new THREE.TorusGeometry(.142, WIRE, touch ? 9 : 14, touch ? 36 : 56);
 function splitRing(R) {
   const g = new THREE.Group(), w = .042, h = .034, prof = round([[R - w, -h], [R + w, -h], [R + w, h], [R - w, h]], .016).map(p => new THREE.Vector2(p[0], p[1])); prof.push(prof[0].clone());
-  const coil = new THREE.LatheGeometry(prof, 120).rotateX(Math.PI / 2);
+  const coil = new THREE.LatheGeometry(prof, touch ? 64 : 120).rotateX(Math.PI / 2);
   for (const z of [-1, 1]) { const m = new THREE.Mesh(coil, steel); m.position.z = z * (h + .003); g.add(m); } return g;
 }
 const hookGeo = slab(round([[.17, -.80], [.17, -.40], [.35, -.2], [.35, -.02], [.21, -.02], [.21, -.12], [.09, -.23], [-.11, -.23], [-.205, -.12], [-.205, .5], [-.09, .63], [.09, .63], [.21, .5], [.21, .4], [.35, .4], [.35, .60], [.17, .80], [-.17, .80], [-.35, .60], [-.35, -.2], [-.17, -.40], [-.17, -.80]], .05), [circle(0, -.62, .085)], .15, .018);
@@ -199,7 +199,7 @@ function paint(dt) {
 }
 
 /* ---- the layout: where each charm likes to float ---- */
-let W = 1, wide = true, sharp = innerWidth < 760 ? 3 : 2;   /* phones have 3 pixels per point and show one charm: draw it at full sharpness */
+let W = 1, wide = true, sharp = 2;   /* phones have 3 pixels per point and show one charm: draw it at full sharpness */
 const names = chains.map(c => { const s = document.createElement('span'); s.className = 'name'; s.textContent = c.p.name; stage.append(s); return s; });
 const HOME = [[-.385, .25], [-.2, .07], [-.02, .26], [.17, .06], [.385, .23], [.3, -.25]], LEAN = [-.16, .1, -.07, .17, -.12, .09];
 const box = { l: 0, r: 0, t: 0, b: 0 };
@@ -458,7 +458,7 @@ layout();
 }
 let last = 0, acc = 0, slow = 0;
 function loop(n) {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (document.hidden || from) return;
+  requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000); last = n; if (document.hidden || from || (touch && window.frameElement && window.frameElement.hidden)) return;
   slow = dt > .06 ? slow + 1 : Math.max(0, slow - 2); if (slow > 60 && sharp > 1.5) { sharp = sharp > 2 ? 2 : 1.5; slow = 0; layout(); }   /* only a really struggling device (under 17 frames a second) loses pixels, and never below 1.5: a phone held at 30 frames a second used to drop to 1 and look blurry */   /* an older computer gets fewer pixels, not a stutter */
   acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ptr.vx *= Math.exp(-dt * 14); ptr.vy *= Math.exp(-dt * 14);
   paint(dt); place(); label(); window.cloud(dt, n / 1000); renderer.render(scene, camera);

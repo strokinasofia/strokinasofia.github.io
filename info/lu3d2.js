@@ -340,10 +340,12 @@ function slim(g) {
 }
 
 // the hidden renderer, lights and camera, shared by the line-up and the single doll on the contact page
-let booted = 0, loader = null;
+let booted = 0, loader = null, hand = false;
 function boot() {
   if (booted) return booted > 0; booted = -1;
-  try { gl = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true }); } catch (e) { return false; }
+  // phones: Safari waits for the graphics chip each time a drawing is copied to its place on the page. Where it can, the finished drawing is handed over instead of copied
+  if (PHONE && !window.__luCopy) try { if (window.OffscreenCanvas && OffscreenCanvas.prototype.transferToImageBitmap && document.createElement('canvas').getContext('bitmaprenderer')) { gl = new THREE.WebGLRenderer({ canvas: new OffscreenCanvas(8, 8), antialias: true, alpha: true }); hand = true; } } catch (e) { gl = null; hand = false; }
+  if (!gl) try { gl = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true }); } catch (e) { return false; }
   gl.setClearColor(0, 0);
   scene = new THREE.Scene();
   try { scene.environment = studio(); scene.environmentIntensity = 1; } catch (e) { scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.4)); }
@@ -387,7 +389,7 @@ function start() {
       return grab(it.n).then(function (b) { return loader.parseAsync(b, 'info/lu3d2/'); }).then(function (g) {
         slim(g); build(it, g);
         const cv = document.createElement('canvas'); cv.className = 'lu-c'; f.insertBefore(cv, img.nextSibling);
-        it.cv = cv; it.cx = cv.getContext('2d'); it.ready = true;
+        it.cv = cv; it.cx = cv.getContext(hand ? 'bitmaprenderer' : '2d'); it.ready = true;
         size();
       }).catch(function () { it.fail = true; if (!revealed && full()) reveal(); });
     });
@@ -409,7 +411,7 @@ function solo(box) {
     grab(it.n).then(function (b) { return loader.parseAsync(b, 'info/lu3d2/'); }).then(function (g) {
       slim(g); build(it, g);
       const cv = document.createElement('canvas'); cv.className = 'ct-c'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:absolute;pointer-events:none;max-width:none';
-      box.appendChild(cv); it.cv = cv; it.cx = cv.getContext('2d'); it.ready = true;
+      box.appendChild(cv); it.cv = cv; it.cx = cv.getContext(hand ? 'bitmaprenderer' : '2d'); it.ready = true;
     }).catch(function () { delete PRE[it.n]; }); // the still picture simply stays
   };
   const iv = setInterval(look, 400); addEventListener('hashchange', function () { setTimeout(look, 0); }); look();
@@ -527,8 +529,11 @@ function move(it, t, dt, i, rest) {
     }
     frame(it);
     const cw = it.cv.width, ch = it.cv.height; if (cw !== GW || ch !== GH) { GW = cw; GH = ch; gl.setSize(cw, ch, false); }
+    // phones: only this doll's bones are worked out, not all nine for every drawing (same picture, less heat)
+    if (PHONE) { scene.matrixWorldAutoUpdate = false; if (!scene.userData.set) { scene.userData.set = 1; scene.updateMatrixWorld(true); } it.p.updateMatrixWorld(true); }
     it.p.visible = true; gl.render(scene, cam); it.p.visible = false;
-    it.cx.clearRect(0, 0, cw, ch); it.cx.drawImage(gl.domElement, 0, 0);
+    if (hand) it.cx.transferFromImageBitmap(gl.domElement.transferToImageBitmap());
+    else { it.cx.clearRect(0, 0, cw, ch); it.cx.drawImage(gl.domElement, 0, 0); }
     if (!it.shown) { it.shown = true; if (it.solo) it.box.classList.add('on'); else if (revealed) it.f.classList.add('d3'); else { prog(); if (full()) reveal(); } }
 }
 

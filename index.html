@@ -578,15 +578,15 @@ say('Getting the PDF ready');var wait=setTimeout(plain,20000);
 Promise.all([c.use('downloads'),fetch(PDF).then(function(r){if(!r.ok)throw 0;return r.blob()})]).then(function(v){clearTimeout(wait);if(done)return;if(!v[0]){plain();return}done=1;return v[0].save({filename:NAME,data:v[1]})}).catch(function(e){clearTimeout(wait);if(e&&(e.code==='declined'||e.code==='rate_limited'))return;if(e&&e.code==='host_unavailable'){say('Open this page in a browser to save the PDF.');return}plain()})};
 /* v92 showreel: scrolling makes the reel appear in the lenses, scrolling on lets it take over the screen */
 /* 28.12 23:50 Sofia: sharper reel. 1080p copies in the media storage, the 720p files stay as fallback */ var REELH='/_blob/3a03ca5902f3aa87d9c19b44fcba2441',REELV='/_blob/21a3356a10fd38c53e804ba60888486f';if(!/claude/i.test(location.hostname)){REELH='media/3a03ca5902f3aa87d9c19b44fcba2441.mp4';REELV='media/21a3356a10fd38c53e804ba60888486f.mp4';document.title='Sofia Nikol · graphic, motion & 3D designer'}/* 29.12: outside Claude the sharp reels are plain files in /media */
-(function(){var lr=document.getElementById('lr'),v=lr.querySelector('video'),bx=document.getElementById('lrx'),bs=document.getElementById('lrs'),p=0,goal=null,idle=0,shown=-1,direct=0;
+(function(){var PH=matchMedia('(pointer:coarse)').matches&&!/[?&]old\b/.test(location.search),pt=0;/* 29.12 phones: the reel opens by the clock, not by counting frames; its box keeps one size and is only moved and scaled; the head and the motto behind it stand still */var lr=document.getElementById('lr'),v=lr.querySelector('video'),bx=document.getElementById('lrx'),bs=document.getElementById('lrs'),p=0,goal=null,idle=0,shown=-1,direct=0;
 var LENS={"L":[[-0.2751,0.2883],[-0.2933,0.2868],[-0.3115,0.2844],[-0.3298,0.2812],[-0.348,0.2757],[-0.3654,0.2622],[-0.3749,0.244],[-0.3781,0.2258],[-0.3781,0.2075],[-0.3773,0.1893],[-0.3757,0.1711],[-0.3733,0.1529],[-0.3694,0.1347],[-0.3638,0.1164],[-0.3551,0.0982],[-0.3424,0.08],[-0.3242,0.0657],[-0.306,0.0578],[-0.2878,0.0523],[-0.2695,0.0491],[-0.2513,0.0467],[-0.2331,0.0451],[-0.2149,0.0436],[-0.1967,0.0436],[-0.1784,0.0451],[-0.1602,0.0483],[-0.142,0.0531],[-0.1238,0.0626],[-0.1064,0.0745],[-0.0961,0.0895],[-0.0842,0.1077],[-0.0747,0.1236],[-0.0699,0.1418],[-0.0667,0.16],[-0.0652,0.1782],[-0.066,0.1965],[-0.0691,0.2147],[-0.0763,0.2329],[-0.0921,0.2503],[-0.1103,0.2606],[-0.1285,0.2693],[-0.1468,0.2749],[-0.165,0.2796],[-0.1832,0.2836],[-0.2014,0.286],[-0.2196,0.2883],[-0.2379,0.2883],[-0.2561,0.2883]],"R":[[0.2216,0.2883],[0.2034,0.2868],[0.1852,0.2844],[0.1669,0.2804],[0.1487,0.2757],[0.1305,0.2701],[0.1123,0.2622],[0.0941,0.2519],[0.0774,0.2353],[0.0695,0.217],[0.0663,0.1988],[0.0655,0.1806],[0.0663,0.1624],[0.0695,0.1442],[0.0751,0.1259],[0.0822,0.1085],[0.0933,0.0919],[0.1107,0.0737],[0.1289,0.0602],[0.1471,0.0515],[0.1654,0.0467],[0.1836,0.0444],[0.2018,0.0436],[0.22,0.0436],[0.2382,0.0451],[0.2565,0.0475],[0.2747,0.0491],[0.2921,0.0539],[0.3103,0.0578],[0.3286,0.0681],[0.3468,0.0824],[0.3587,0.1006],[0.3674,0.1196],[0.3729,0.1378],[0.3769,0.1561],[0.38,0.1743],[0.3816,0.1925],[0.3848,0.2099],[0.384,0.2281],[0.3793,0.2464],[0.3682,0.2646],[0.3499,0.2773],[0.3317,0.282],[0.3135,0.2852],[0.2953,0.2868],[0.2771,0.2883],[0.2588,0.2883],[0.2406,0.2883]]};
 function free(){return !document.querySelector('.page.on')&&!document.querySelector('#room.on')}
 v.addEventListener('error',function(){if(REELH==='reel-h.mp4')return;var t=v.currentTime||0,pl=!v.paused;REELH='reel-h.mp4';REELV='reel-v.mp4';src();try{v.currentTime=t}catch(_){}if(pl)v.play().catch(function(){})}); function src(){var u=innerHeight>innerWidth?REELV:REELH;if(u&&v.getAttribute('src')!==u)v.setAttribute('src',u);return u}
 function ease(x){return x<0?0:x>1?1:x*x*(3-2*x)}
-function draw(){requestAnimationFrame(draw);
- if(goal!==null){p+=(goal-p)*.12;if(Math.abs(goal-p)<.002){p=goal;goal=null}}
+function draw(now){requestAnimationFrame(draw);var dt=Math.min(100,Math.max(0,now-pt));pt=now;
+ if(goal!==null){p+=(goal-p)*(PH?1-Math.pow(.88,dt/16.667):.12);if(Math.abs(goal-p)<.002){p=goal;goal=null}}
  else if(p>.5&&p<1&&performance.now()-idle>260){goal=p>.72?1:.5}
- window.__calm=ease(p/.3);
+ window.__calm=ease(p/.3);window.__reelon=PH?(p<=0?0:direct||p>=.999?2:1):0;
  if(p===shown&&p===0)return;shown=p;
  if(p<=0||!window.__proj||!window.__zat){lr.style.opacity=0;lr.classList.remove('full');if(!v.paused)v.pause();if(p<=0)direct=0;return}
  if(!src())return;if(v.paused)v.play().catch(function(){});
@@ -596,11 +596,11 @@ function draw(){requestAnimationFrame(draw);
  var S=[LENS.L,LENS.R].map(function(a){return a.map(function(q){var s=window.__proj(q[0],q[1],z);if(s[0]<x0)x0=s[0];if(s[0]>x1)x1=s[0];if(s[1]<y0)y0=s[1];if(s[1]>y1)y1=s[1];return s})});
  var bw=x1-x0,bh=y1-y0,ar=vw/vh,w0=Math.max(bw,bh*ar),h0=w0/ar,ox=(x0+x1)/2-w0/2,oy=(y0+y1)/2-h0/2;
  var E=[ox*(1-e),oy*(1-e),w0+(vw-w0)*e,h0+(vh-h0)*e],d='';
- S.forEach(function(a,i){var cx=0,cy=0;a.forEach(function(s){cx+=s[0];cy+=s[1]});cx/=a.length;cy/=a.length;
+ var kk=PH?vw/E[2]:1;S.forEach(function(a,i){var cx=0,cy=0;a.forEach(function(s){cx+=s[0];cy+=s[1]});cx/=a.length;cy/=a.length;
   var hx=vw/4+1,hy=vh/2,mx=i?vw*.75-1:vw*.25+1;
   a.forEach(function(s,j){var dx=s[0]-cx,dy=s[1]-cy,k=1/Math.max(Math.abs(dx)/hx,Math.abs(dy)/hy,1e-6);
-   var X=s[0]-ox+((mx+dx*k)-(s[0]-ox))*e,Y=s[1]-oy+((hy+dy*k)-(s[1]-oy))*e;d+=(j?'L':'M')+X.toFixed(1)+' '+Y.toFixed(1)});d+='z'});
- lr.style.width=E[2]+'px';lr.style.height=E[3]+'px';lr.style.transform='translate('+E[0]+'px,'+E[1]+'px)';
+   var X=s[0]-ox+((mx+dx*k)-(s[0]-ox))*e,Y=s[1]-oy+((hy+dy*k)-(s[1]-oy))*e;d+=(j?'L':'M')+(X*kk).toFixed(1)+' '+(Y*kk).toFixed(1)});d+='z'});
+ if(PH){lr.style.width=vw+'px';lr.style.height=vh+'px';lr.style.transformOrigin='0 0';lr.style.transform='translate('+E[0]+'px,'+E[1]+'px) scale('+1/kk+')'}else{lr.style.width=E[2]+'px';lr.style.height=E[3]+'px';lr.style.transform='translate('+E[0]+'px,'+E[1]+'px)'}
  lr.style.clipPath='path("'+d+'")';
  lr.style.opacity=Math.min(1,p/.4)*(.82+.18*e);
  var full=p>=.999;if(full)lr.style.clipPath='none';lr.classList.toggle('full',e>0);bx.hidden=bs.hidden=!full;if(!full&&!v.muted){v.muted=true;bs.textContent='sound on'}}
@@ -727,18 +727,33 @@ var F=400,font='900 '+F+'px "Archivo Expanded","Archivo",Arial,sans-serif';sx.fo
 for(i=0;i<T.length;i++){xs.push(tw);tw+=T[i]===' '?F*.22:sx.measureText(T[i]).width*.94}
 L=Math.ceil(tw);SH=asc+desc;src.width=L*2;src.height=SH;sx.font=font;sx.fillStyle='#d7f351';sx.textBaseline='alphabetic';
 for(var k=0;k<2;k++)for(i=0;i<T.length;i++)if(T[i]!==' ')sx.fillText(T[i],k*L+xs[i],asc);
-w0=(W*.085)/(F*.95);tab=[0];var X=0;while(X<W/2+4&&tab.length<8000){var q=X/(W/2);X+=(1+HS*q*q)*du;tab.push(X)}draw()}
+w0=(W*.085)/(F*.95);if(glUp()){draw();return}tab=[0];var X=0;while(X<W/2+4&&tab.length<8000){var q=X/(W/2);X+=(1+HS*q*q)*du;tab.push(X)}draw()}
 var mk=document.createElement('canvas');
 function mkMask(){var c=Math.max(2,Math.round(1.5*d)),mw=Math.ceil(cv.width/c),mh=Math.ceil(cv.height/c);mk.width=mw;mk.height=mh;var g=mk.getContext('2d'),im=g.createImageData(mw,mh),a=im.data,z=Math.max(30,mw*.2),x,y;
 for(x=0;x<mw;x++){var e=Math.min(x,mw-1-x);if(e>=z)continue;var p=Math.pow(1-e/z,1.6);for(y=0;y<mh;y++)if(Math.random()<p)a[(y*mw+x)*4+3]=255}
 g.putImageData(im,0,0)}
 function uAt(x){var a=Math.abs(x),lo=0,hi=tab.length-1;while(hi-lo>1){var mid=(lo+hi)>>1;if(tab[mid]<=a)lo=mid;else hi=mid}var u=(lo+(a-tab[lo])/((tab[hi]-tab[lo])||1))*du;return x<0?-u:u}
-function draw(){cx.clearRect(0,0,cv.width,cv.height);var st=2/d,cy=H*.465,x,pu=uAt(-W/2-st);for(x=-W/2;x<W/2;x+=st){var u=uAt(x),q=Math.abs(x+st/2)/(W/2),e=Math.pow(q,1.8),E=Math.min(H,W*.8),top=E*(.07+.31*e),bot=E*(.07+.24*e),g=Math.max(2,E*.004);
+/* 29.12 phones: the same motto drawn by the graphics chip in one go, instead of 780 slices copied one by one. The canvas is only as tall as the letters */
+var G=null,gc=null;function glUp(){if(!SLOW||/[?&]old\b/.test(location.search))return false;var E=Math.min(H,W*.8),y0=Math.max(0,Math.floor(H*.465-E*.38)-2),y1=Math.min(H,Math.ceil(H*.465+E*.31)+2);
+if(!gc){gc=document.createElement('canvas');G=gc.getContext('webgl2',{alpha:true,antialias:false,depth:false});if(!G){return false}
+var sh=function(t,s){var o=G.createShader(t);G.shaderSource(o,s);G.compileShader(o);return o},P=G.createProgram();
+G.attachShader(P,sh(G.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}'));
+G.attachShader(P,sh(G.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;uniform sampler2D T;uniform vec4 A;uniform vec4 B;uniform vec3 C;out vec4 o;void main(){float d=A.z,W=A.x,E=A.y,L=B.x,w0=B.y,off=B.z,cy=B.w;float x=gl_FragCoord.x/d-W*.5,y=(A.w-gl_FragCoord.y)/d-cy,h=W*.5,k=sqrt(.5);float q=min(1.,abs(x)/h),e=pow(q,1.8),top=E*(.07+.31*e),bot=E*(.07+.24*e),g=max(2.,E*.004);float u=h/k*atan(k*x/h)/w0/L+off;vec2 gx=vec2(1./(1.+.5*q*q)/w0/L/d,0.);float v,hh;if(y<0.){v=(y+top)/(top-g);hh=top-g;}else{u+=.47;v=(y-g)/(bot-g);hh=bot-g;}float a=(v<0.||v>1.)?0.:textureGrad(T,vec2(u,v),gx,vec2(0.,1./hh/d)).a;o=vec4(C*a,a);}'));
+G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS)){G=null;gc=null;SLOW=false;return false}G.useProgram(P);G.u={A:G.getUniformLocation(P,'A'),B:G.getUniformLocation(P,'B'),C:G.getUniformLocation(P,'C')};
+gc.addEventListener('webglcontextlost',function(ev){ev.preventDefault()});gc.addEventListener('webglcontextrestored',function(){gc.remove();gc=G=null;build()});
+B.replaceChild(gc,cv);gc.style.height='auto'}
+gc.width=Math.round(W*d);gc.height=Math.round((y1-y0)*d);gc.style.cssText='position:absolute;left:0;top:'+y0+'px;width:'+W+'px;height:'+(y1-y0)+'px';
+var t=document.createElement('canvas'),TW=Math.min(4096,G.getParameter(G.MAX_TEXTURE_SIZE)),X=t.getContext('2d');t.width=TW;t.height=SH;X.drawImage(src,0,0,L,SH,0,0,TW,SH);
+G.bindTexture(G.TEXTURE_2D,G.createTexture());G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,t);G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE);
+var an=G.getExtension('EXT_texture_filter_anisotropic');if(an)G.texParameterf(G.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);
+t.width=t.height=1;src.width=src.height=1;cv.width=cv.height=1;G.viewport(0,0,gc.width,gc.height);G.uniform4f(G.u.A,W,E,d,gc.height);G.y0=y0;return true}
+function glDraw(){var c=getComputedStyle(B).color.match(/[\d.]+/g);G.uniform4f(G.u.B,L,w0,(off/L)%1,H*.465-G.y0);G.uniform3f(G.u.C,c[0]/255,c[1]/255,c[2]/255);G.drawArrays(G.TRIANGLES,0,3)}
+function draw(){if(G){glDraw();return}cx.clearRect(0,0,cv.width,cv.height);var st=2/d,cy=H*.465,x,pu=uAt(-W/2-st);for(x=-W/2;x<W/2;x+=st){var u=uAt(x),q=Math.abs(x+st/2)/(W/2),e=Math.pow(q,1.8),E=Math.min(H,W*.8),top=E*(.07+.31*e),bot=E*(.07+.24*e),g=Math.max(2,E*.004);
 var s0=((pu/w0+off)%L+L)%L,sw=Math.max(.5,(u-pu)/w0);pu=u;
 var dx=Math.round((x+W/2)*d),dw=Math.ceil(st*d),s1=(s0+L*.47)%L;cx.drawImage(src,s0,0,sw,SH,dx,(cy-top)*d,dw,(top-g)*d);cx.drawImage(src,s1,0,sw,SH,dx,(cy+g)*d,dw,(bot-g)*d)}
 cx.globalCompositeOperation='source-in';cx.fillStyle=getComputedStyle(B).color;cx.fillRect(0,0,cv.width,cv.height);cx.globalCompositeOperation='source-over'}
 function tick(t){requestAnimationFrame(tick);if(!L)return;var dt=last?Math.min(60,t-last):16;last=t;
-var o=/^#(information|contact|work)/.test(location.hash)?'0':'1';if(B.style.opacity!==o)B.style.opacity=o;if(o==='0'||still)return;off+=dt*L*.000012;if(SLOW&&t-lastD<32)return;lastD=t;draw()}/* 29.12 phones: redraw the motto 30 times a second, it was heavy */
+var o=/^#(information|contact|work)/.test(location.hash)?'0':'1';if(B.style.opacity!==o)B.style.opacity=o;if(o==='0'||still||window.__reelon)return;off+=dt*L*.000012;if(SLOW&&!G&&t-lastD<32)return;lastD=t;draw()}/* 29.12 phones: redraw the motto 30 times a second, it was heavy */
 function go(){build();if(!last)requestAnimationFrame(tick)}
 (document.fonts&&document.fonts.load?document.fonts.load('900 40px "Archivo Expanded"').then(function(){return document.fonts.ready}):Promise.resolve()).then(go,go);addEventListener('resize',function(){clearTimeout(go.t);go.t=setTimeout(build,200)})})();</script>
 <style>/* 29.12 01:47 Sofia: while the folders load show nothing, then fade them in together */
