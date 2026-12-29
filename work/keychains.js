@@ -300,7 +300,9 @@ function move(e) {
 addEventListener('pointermove', move);
 root.addEventListener('pointerleave', () => { ptr.on = false; });
 stage.addEventListener('pointerdown', e => { if (e.button) return; ptr.on = false; move(e); const c = hit(e.clientX, e.clientY, e.pointerType === 'mouse' ? 0 : 70); if (!c) return; hold = c; c.go = false; c.dx = e.clientX; c.dy = e.clientY; c.ox = c.x - ptr.x; c.oy = c.y - ptr.y; c.tx = c.x; c.ty = c.y; });
-addEventListener('pointerup', e => { const c = hold; hold = null; stage.classList.remove('grab'); if (c && !c.go) { const id = window.kcId && window.kcId(c); open(c.p, ptr.sx, ptr.sy); } if (c) c.go = false; if (e.pointerType !== 'mouse') ptr.on = false; });
+/* 29.12 phones: the tap that opens a piece or a project also pressed whatever button came up under the finger (Next, Close), so the wrong piece showed. That one tap is now used up by the opening */
+const oneTap = () => { const f = e => { if (!e.detail) return; e.preventDefault(); e.stopImmediatePropagation(); off(); }, off = () => { removeEventListener('click', f, true); clearTimeout(t); }, t = setTimeout(off, 400); addEventListener('click', f, true); };
+addEventListener('pointerup', e => { const c = hold; hold = null; stage.classList.remove('grab'); if (c && !c.go) { const id = window.kcId && window.kcId(c); oneTap(); open(c.p, ptr.sx, ptr.sy); } if (c) c.go = false; if (e.pointerType !== 'mouse') ptr.on = false; });
 addEventListener('pointercancel', () => { if (hold) hold.go = false; hold = null; ptr.on = false; });
 
 /* the label under the cursor; under the tag itself on a touch screen or from the keyboard */
@@ -460,7 +462,7 @@ layout();
   function pickAt(x, y) { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects([...cards.map(c => c.m), ...(allMode ? chains.map(c => c.tag.mesh) : active ? [active.tag.mesh] : [])], false)[0]; return h && h.object.userData.t && h.object.userData.t.z > -.25 ? h.object.userData.t : null; }
   addEventListener('pointerdown', e => { moved = 0; drag = down = null; if (busy() || e.button || (e.target.closest && e.target.closest('header,#wfoot,#secs,#foot,.plb,#proj,.pick'))) return; down = pickAt(e.clientX, e.clientY); if (down) e.stopPropagation(); drag = { x: e.clientX, r: rot, t: performance.now(), lx: e.clientX }; }, true);
   addEventListener('pointermove', e => { if (busy()) return; if (!drag) { if (e.pointerType === 'mouse') over(e.target === stage || stage.contains(e.target) ? pickAt(e.clientX, e.clientY) : null); return; } if (hold && hold.go) { drag = null; return; } const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx)); if (hold && moved < 6) return; rot = drag.r + dx / (innerWidth * .32); const n = performance.now(); vel = (e.clientX - drag.lx) / (innerWidth * .32) / Math.max(.008, (n - drag.t) / 1000) * .5; drag.lx = e.clientX; drag.t = n; });
-  addEventListener('pointerup', e => { const t = down; down = drag = null; if (t && moved < 6 && !busy()) { over(null); PP.piece(items, t.j, focusP ? PP.PAGES[focusP].name : SECS[sec][0]); } }); addEventListener('pointercancel', () => { down = drag = null; });
+  addEventListener('pointerup', e => { const t = down; down = drag = null; if (t && moved < 6 && !busy()) { over(null); oneTap(); PP.piece(items, t.j, focusP ? PP.PAGES[focusP].name : SECS[sec][0]); } }); addEventListener('pointercancel', () => { down = drag = null; });
   addEventListener('wheel', e => { if (busy()) return; vel += clamp((e.deltaY + e.deltaX) * .004, -1.2, 1.2); }, { passive: true });
   addEventListener('keydown', e => { if (busy()) return; if (e.key === 'ArrowRight') vel += 1.4; else if (e.key === 'ArrowLeft') vel -= 1.4; else if (e.key === 'ArrowDown') pickSec((sec + 1) % SECS.length); else if (e.key === 'ArrowUp') pickSec((sec + SECS.length - 1) % SECS.length); });
   window.fit = () => {}; pickSec(0); window.cloud = drawCloud;
